@@ -844,6 +844,178 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 97986941}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &115027292
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 115027293}
+  - component: {fileID: 115027294}
+  m_Layer: 0
+  m_Name: WinSpline (4)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &115027293
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 115027292}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -3.379539, y: 0.5000005, z: 0.25643015}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1122233412}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &115027294
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 115027292}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
+  m_Spline:
+    m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Splines:
+  - m_EditModeType: 1
+    m_Knots:
+    - Position:
+        x: -0.34046102
+        y: 11
+        z: 8.843571
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.19516154
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.19516154
+      Rotation:
+        value:
+          x: -0.038901392
+          y: 0.97699505
+          z: 0.013576278
+          w: -0.20924391
+    - Position:
+        x: -1.140461
+        y: 11.02
+        z: 7.06357
+      TangentIn:
+        x: -0.000000007450581
+        y: 0
+        z: -0.6515641
+      TangentOut:
+        x: 0.000000007450581
+        y: 0.000000029802322
+        z: 0.55165994
+      Rotation:
+        value:
+          x: -0.028276715
+          y: 0.93790257
+          z: -0.34167886
+          w: -0.052865233
+    - Position:
+        x: -1.0204611
+        y: 11.529999
+        z: 5.91357
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.35768944
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.30895358
+      Rotation:
+        value:
+          x: 0.030006459
+          y: 0.9627527
+          z: 0.12777297
+          w: 0.23639126
+    - Position:
+        x: -0.31046104
+        y: 11.549999
+        z: 5.29357
+      TangentIn:
+        x: 0
+        y: -0.00000013969839
+        z: -0.6853339
+      TangentOut:
+        x: 0
+        y: 0.0000000037252903
+        z: 0.8387362
+      Rotation:
+        value:
+          x: -0.035562105
+          y: 0.9504654
+          z: -0.032871783
+          w: 0.3070348
+    - Position:
+        x: 1.799539
+        y: 11.85
+        z: 4.9635696
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.21566181
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.21566181
+      Rotation:
+        value:
+          x: 0.110370494
+          y: 0.7512171
+          z: 0.1842855
+          w: 0.62412345
+    m_MetaData:
+    - Mode: 0
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 0
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 0
+      Tension: 0.5
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Knots:
+    m_KnotsLink: []
 --- !u!1 &133668044
 GameObject:
   m_ObjectHideFlags: 0
@@ -1092,7 +1264,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2807449429036539767, guid: f0c16f0ea935ea64297ca1d4d55d9746, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -3.61
+      value: -4.17
       objectReference: {fileID: 0}
     - target: {fileID: 2807449429036539767, guid: f0c16f0ea935ea64297ca1d4d55d9746, type: 3}
       propertyPath: m_LocalRotation.w
@@ -1650,7 +1822,7 @@ Transform:
   m_GameObject: {fileID: 255752479}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
-  m_LocalPosition: {x: -1.787, y: 1, z: -1.225}
+  m_LocalPosition: {x: -1.88, y: 1.2, z: 0.09}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -2251,6 +2423,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3da5a6f90908edd4bab3a9b3c35f46bb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CameraManager
+  _winSplineSlowdownStart: 0.242
+  _winSplineSlowdownEnd: 0.333
+  _winSplineSlowSpeed: 0.218
   _playIntroOnStart: 0
   introPlayerCam: {fileID: 329857051}
   introEnemyCam: {fileID: 1064252724}
@@ -3001,6 +3176,37 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 9069115365609054727, guid: 60f79905accf3b24fa0114b941f1aac0, type: 3}
   m_PrefabInstance: {fileID: 489436741}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &514667435
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 514667436}
+  m_Layer: 0
+  m_Name: TMP
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &514667436
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 514667435}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -1.707, y: 9.73, z: 2.5}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &517448070
 GameObject:
   m_ObjectHideFlags: 0
@@ -3669,8 +3875,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 629424597}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.15212345, y: -0.000000028432408, z: 0.000000004376168, w: 0.98836154}
-  m_LocalPosition: {x: -1.8093354, y: 3.906558, z: -1.3585427}
+  m_LocalRotation: {x: 0.43822798, y: 0.5470531, z: -0.41155934, w: 0.5825016}
+  m_LocalPosition: {x: -3.72, y: 9.039999, z: 3.29}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -3742,7 +3948,7 @@ MonoBehaviour:
       Offset: {x: 0, y: 0}
   CenterOnActivate: 1
   TargetOffset: {x: 0, y: 0, z: 0}
-  Damping: {x: 0.5, y: 0.5}
+  Damping: {x: 0, y: 0}
   Lookahead:
     Enabled: 0
     Time: 0
@@ -3757,60 +3963,31 @@ MonoBehaviour:
   m_GameObject: {fileID: 629424597}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3b5d7c088409d9a40b7b09aa707777f8, type: 3}
+  m_Script: {fileID: 11500000, guid: 90eebaab98e4b44b0ba8c79821e554e1, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineOrbitalFollow
-  TargetOffset: {x: 0, y: 0, z: 0}
-  TrackerSettings:
-    BindingMode: 4
-    PositionDamping: {x: 1, y: 1, z: 1}
-    AngularDampingMode: 0
-    RotationDamping: {x: 1, y: 1, z: 1}
-    QuaternionDamping: 1
-  OrbitStyle: 0
-  Radius: 5
-  Orbits:
-    Top:
-      Radius: 2
-      Height: 5
-    Center:
-      Radius: 4
-      Height: 2.25
-    Bottom:
-      Radius: 2.5
-      Height: 0.1
-    SplineCurvature: 0.5
-  RecenteringTarget: 2
-  HorizontalAxis:
-    Value: 0
-    Center: 0
-    Range: {x: -180, y: 180}
-    Wrap: 1
-    Recentering:
-      Enabled: 0
-      Wait: 1
-      Time: 2
-    Restrictions: 0
-  VerticalAxis:
-    Value: 17.5
-    Center: 17.5
-    Range: {x: -10, y: 45}
-    Wrap: 0
-    Recentering:
-      Enabled: 0
-      Wait: 1
-      Time: 2
-    Restrictions: 0
-  RadialAxis:
-    Value: 1
-    Center: 1
-    Range: {x: 1, y: 1}
-    Wrap: 0
-    Recentering:
-      Enabled: 0
-      Wait: 1
-      Time: 2
-    Restrictions: 0
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineDolly
+  m_SplineSettings:
+    Spline: {fileID: 2030924249}
+    Position: 0
+    Units: 1
+  SplineOffset: {x: 0, y: 0, z: 0}
+  CameraRotation: 0
+  Damping:
+    Enabled: 0
+    Position: {x: 0, y: 0, z: 0}
+    Angular: 0
+  AutomaticDolly:
+    Enabled: 0
+    Method:
+      rid: -2
+  m_LegacyPosition: -1
+  m_LegacyUnits: 0
+  m_LegacySpline: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
 --- !u!1 &634524812
 GameObject:
   m_ObjectHideFlags: 0
@@ -4329,6 +4506,178 @@ Transform:
   - {fileID: 91728917}
   m_Father: {fileID: 1574601409}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &742399443
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 742399444}
+  - component: {fileID: 742399445}
+  m_Layer: 0
+  m_Name: WinSpline (2)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &742399444
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742399443}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -3.379539, y: 0.5000005, z: 0.25643015}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1122233412}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &742399445
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 742399443}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
+  m_Spline:
+    m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Splines:
+  - m_EditModeType: 1
+    m_Knots:
+    - Position:
+        x: 0.45953894
+        y: 12.99
+        z: -2.6564302
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.19761834
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.19761834
+      Rotation:
+        value:
+          x: 0.269737
+          y: 0.70754206
+          z: -0.653038
+          w: 0.012946234
+    - Position:
+        x: -0.20046091
+        y: 11.15
+        z: -2.9464302
+      TangentIn:
+        x: -0.000000007450581
+        y: 0
+        z: -0.6515641
+      TangentOut:
+        x: 0.000000007450581
+        y: 0.000000029802322
+        z: 0.55165994
+      Rotation:
+        value:
+          x: -0.028276715
+          y: 0.93790257
+          z: -0.34167886
+          w: -0.052865233
+    - Position:
+        x: 1.399539
+        y: 12.879999
+        z: -1.0864301
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.6681055
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.71755296
+      Rotation:
+        value:
+          x: 0.01370839
+          y: 0.54141587
+          z: -0.122587726
+          w: 0.8316568
+    - Position:
+        x: 3.559539
+        y: 10.189999
+        z: -1.3864301
+      TangentIn:
+        x: 0
+        y: -0.00000013969839
+        z: -0.6853339
+      TangentOut:
+        x: 0
+        y: 0.0000000037252903
+        z: 0.8387362
+      Rotation:
+        value:
+          x: 0.14534315
+          y: 0.3247056
+          z: -0.1060593
+          w: 0.9285436
+    - Position:
+        x: 4.889539
+        y: 11.379999
+        z: 1.7935698
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.364656
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.364656
+      Rotation:
+        value:
+          x: -0.1364678
+          y: 0.21295348
+          z: 0.15413369
+          w: 0.9551284
+    m_MetaData:
+    - Mode: 0
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 0
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 0
+      Tension: 0.5
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Knots:
+    m_KnotsLink: []
 --- !u!1 &745318687
 GameObject:
   m_ObjectHideFlags: 0
@@ -4421,59 +4770,59 @@ MonoBehaviour:
   - m_EditModeType: 1
     m_Knots:
     - Position:
-        x: -1.4219687
+        x: -1.8899689
         y: 0.29000002
         z: 0.88877463
       TangentIn:
         x: -0
         y: -0
-        z: -0.12922987
+        z: -0.30132207
       TangentOut:
         x: 0
         y: 0
-        z: 0.12922987
+        z: 0.30132207
       Rotation:
         value:
-          x: -0.13629062
-          y: 0.010583069
-          z: 0.07669093
-          w: 0.9876393
+          x: -0.04730016
+          y: 0.177438
+          z: 0.06585995
+          w: 0.9807859
     - Position:
-        x: -1.4219687
+        x: -0.85996866
         y: 0.64
-        z: 2.1327746
+        z: 3.6987746
       TangentIn:
         x: -0
         y: -0
-        z: -0.4504598
+        z: -0.77714235
       TangentOut:
         x: 0
         y: 0
-        z: 0.6407847
+        z: 0.5782678
       Rotation:
         value:
-          x: -0.09684831
-          y: 0.24084903
-          z: 0.05325222
-          w: 0.96424913
+          x: -0.007172963
+          y: 0.3898115
+          z: 0.18425058
+          w: 0.90224564
     - Position:
-        x: 0.6930313
-        y: 0.921
-        z: 3.6447744
+        x: 0.6900313
+        y: 0.91999996
+        z: 4.2487745
       TangentIn:
         x: -0
         y: -0
-        z: -0.261502
+        z: -0.16683525
       TangentOut:
         x: 0
         y: 0
-        z: 0.261502
+        z: 0.16683525
       Rotation:
         value:
-          x: -0.03928238
-          y: 0.4575563
-          z: 0.041242305
-          w: 0.88735455
+          x: -0.048974022
+          y: 0.5768607
+          z: 0.07655122
+          w: 0.81177163
     m_MetaData:
     - Mode: 0
       Tension: 0.5
@@ -4872,8 +5221,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 801883921}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.07431359, y: 0.9248215, z: -0.2837727, w: 0.2421896}
-  m_LocalPosition: {x: -3.72, y: 5.576, z: 4.022}
+  m_LocalRotation: {x: 0.5121371, y: 0.08086681, z: -0.048511602, w: 0.8537112}
+  m_LocalPosition: {x: -2.92, y: 13.49, z: -2.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6903,6 +7252,8 @@ GameObject:
   m_Component:
   - component: {fileID: 903940191}
   - component: {fileID: 903940192}
+  - component: {fileID: 903940194}
+  - component: {fileID: 903940193}
   m_Layer: 0
   m_Name: WinCam (3)
   m_TagString: Untagged
@@ -6918,8 +7269,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 903940190}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.26126343, z: -0, w: 0.96526754}
-  m_LocalPosition: {x: -3.63, y: 3.06, z: -1.98}
+  m_LocalRotation: {x: -0.0031944097, y: 0.0066289296, z: 0.00002117609, w: 0.99997294}
+  m_LocalPosition: {x: -1.79, y: 9.690001, z: -3.7599998}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -6945,7 +7296,7 @@ MonoBehaviour:
   m_StreamingVersion: 20241001
   m_LegacyPriority: 0
   Target:
-    TrackingTarget: {fileID: 525305496}
+    TrackingTarget: {fileID: 514667436}
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 0
   Lens:
@@ -6968,6 +7319,69 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!114 &903940193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 903940190}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f38bda98361e1de48a4ca2bd86ea3c17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotationComposer
+  Composition:
+    ScreenPosition: {x: 0, y: 0}
+    DeadZone:
+      Enabled: 0
+      Size: {x: 0.2, y: 0.2}
+    HardLimits:
+      Enabled: 0
+      Size: {x: 0.8, y: 0.8}
+      Offset: {x: 0, y: 0}
+  CenterOnActivate: 1
+  TargetOffset: {x: 0, y: 0, z: 0}
+  Damping: {x: 0, y: 0}
+  Lookahead:
+    Enabled: 0
+    Time: 0
+    Smoothing: 0
+    IgnoreY: 0
+--- !u!114 &903940194
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 903940190}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90eebaab98e4b44b0ba8c79821e554e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineDolly
+  m_SplineSettings:
+    Spline: {fileID: 1775737343}
+    Position: 0
+    Units: 1
+  SplineOffset: {x: 0, y: 0, z: 0}
+  CameraRotation: 0
+  Damping:
+    Enabled: 0
+    Position: {x: 0, y: 0, z: 0}
+    Angular: 0
+  AutomaticDolly:
+    Enabled: 0
+    Method:
+      rid: -2
+  m_LegacyPosition: -1
+  m_LegacyUnits: 0
+  m_LegacySpline: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
 --- !u!1 &922192997
 GameObject:
   m_ObjectHideFlags: 0
@@ -7672,8 +8086,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1064252720}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.10830308, y: 0.5233947, z: 0.06728242, w: 0.84249717}
-  m_LocalPosition: {x: -3.852, y: 0.79, z: -2.84}
+  m_LocalRotation: {x: -0.00027143667, y: 0.99961084, z: -0.01049815, w: -0.0258456}
+  m_LocalPosition: {x: -1.74, y: 1.42, z: 0.52}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -7722,7 +8136,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineDolly
   m_SplineSettings:
     Spline: {fileID: 754835279}
-    Position: 0
+    Position: 1
     Units: 1
   SplineOffset: {x: 0, y: 0, z: 0}
   CameraRotation: 0
@@ -8166,7 +8580,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &1120355695
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8257,6 +8671,42 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &1122233411
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1122233412}
+  m_Layer: 0
+  m_Name: PlayerWinPath
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1122233412
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1122233411}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 2030924248}
+  - {fileID: 742399444}
+  - {fileID: 1897690696}
+  - {fileID: 115027293}
+  - {fileID: 1775737342}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1131942537
 GameObject:
   m_ObjectHideFlags: 0
@@ -10346,6 +10796,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1533798770}
   - component: {fileID: 1533798771}
+  - component: {fileID: 1533798773}
+  - component: {fileID: 1533798772}
   m_Layer: 0
   m_Name: WinCam (4)
   m_TagString: Untagged
@@ -10361,8 +10813,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1533798769}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.26126343, z: -0, w: 0.96526754}
-  m_LocalPosition: {x: -3.63, y: 3.06, z: -1.98}
+  m_LocalRotation: {x: 0.07643778, y: 0.8690203, z: -0.4677543, w: 0.1420104}
+  m_LocalPosition: {x: -3.72, y: 11.5, z: 9.1}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10411,6 +10863,69 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!114 &1533798772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533798769}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f38bda98361e1de48a4ca2bd86ea3c17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotationComposer
+  Composition:
+    ScreenPosition: {x: 0, y: 0}
+    DeadZone:
+      Enabled: 0
+      Size: {x: 0.2, y: 0.2}
+    HardLimits:
+      Enabled: 0
+      Size: {x: 0.8, y: 0.8}
+      Offset: {x: 0, y: 0}
+  CenterOnActivate: 1
+  TargetOffset: {x: 0, y: 0, z: 0}
+  Damping: {x: 0, y: 0}
+  Lookahead:
+    Enabled: 0
+    Time: 0
+    Smoothing: 0
+    IgnoreY: 0
+--- !u!114 &1533798773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1533798769}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90eebaab98e4b44b0ba8c79821e554e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineDolly
+  m_SplineSettings:
+    Spline: {fileID: 115027294}
+    Position: 0
+    Units: 1
+  SplineOffset: {x: 0, y: 0, z: 0}
+  CameraRotation: 0
+  Damping:
+    Enabled: 0
+    Position: {x: 0, y: 0, z: 0}
+    Angular: 0
+  AutomaticDolly:
+    Enabled: 0
+    Method:
+      rid: -2
+  m_LegacyPosition: -1
+  m_LegacyUnits: 0
+  m_LegacySpline: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
 --- !u!1 &1534565943
 GameObject:
   m_ObjectHideFlags: 0
@@ -11552,6 +12067,98 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &1775737341
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1775737342}
+  - component: {fileID: 1775737343}
+  m_Layer: 0
+  m_Name: WinSpline (IDLE)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1775737342
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1775737341}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -3.379539, y: -8.42, z: 0.25643015}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1122233412}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1775737343
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1775737341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
+  m_Spline:
+    m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Splines:
+  - m_EditModeType: 1
+    m_Knots:
+    - Position:
+        x: 1.589539
+        y: 18.11
+        z: -4.01643
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0
+      Rotation:
+        value:
+          x: 0.09723881
+          y: 5.8495875e-11
+          z: 0.019355727
+          w: 0.9950728
+    m_MetaData:
+    - Mode: 0
+      Tension: 0.5
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Knots:
+    m_KnotsLink: []
 --- !u!4 &1781432885 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 4263922822445036487, guid: 3cdafb3c2f54d434894928d72d282874, type: 3}
@@ -12472,6 +13079,218 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!1 &1897690695
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1897690696}
+  - component: {fileID: 1897690697}
+  m_Layer: 0
+  m_Name: WinSpline (3)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1897690696
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1897690695}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -3.379539, y: 0.5000005, z: 0.25643015}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1122233412}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1897690697
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1897690695}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
+  m_Spline:
+    m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Splines:
+  - m_EditModeType: 1
+    m_Knots:
+    - Position:
+        x: -1.0204611
+        y: 9.5
+        z: 1.9735699
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.2979278
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.2979278
+      Rotation:
+        value:
+          x: -0.055100285
+          y: 0.89857763
+          z: 0.3958521
+          w: -0.18117176
+    - Position:
+        x: -2.120461
+        y: 11.559999
+        z: 0.123569846
+      TangentIn:
+        x: -0.00000023841858
+        y: 0.00000029802322
+        z: -1.6636372
+      TangentOut:
+        x: -0.00000023841858
+        y: 0
+        z: 1.6664168
+      Rotation:
+        value:
+          x: -0.2824265
+          y: 0.94227654
+          z: 0.17982464
+          w: -0.0036478522
+    - Position:
+        x: 3.309539
+        y: 10.74
+        z: -4.96643
+      TangentIn:
+        x: -0.00000020489097
+        y: 0.00000014901161
+        z: -0.32605404
+      TangentOut:
+        x: -0.23846486
+        y: 0.000004798174
+        z: 0.32460088
+      Rotation:
+        value:
+          x: 0.63356155
+          y: -0.15853031
+          z: 0.37682706
+          w: 0.6568633
+    - Position:
+        x: -2.1104608
+        y: 11.029999
+        z: 0.48356986
+      TangentIn:
+        x: -0.00000023841858
+        y: 0.0000007748604
+        z: -1.1391542
+      TangentOut:
+        x: -0.000000059604645
+        y: -0.00000011920929
+        z: 0.8059635
+      Rotation:
+        value:
+          x: -0.8922578
+          y: 0.042407412
+          z: 0.3823344
+          w: -0.23642762
+    - Position:
+        x: 1.429539
+        y: 11.289999
+        z: -5.7664304
+      TangentIn:
+        x: -0.47417593
+        y: -0.20564175
+        z: -0.7754154
+      TangentOut:
+        x: -0.000000029802322
+        y: 0
+        z: 0.5876934
+      Rotation:
+        value:
+          x: 0.041174203
+          y: 0.79570025
+          z: 0.060248643
+          w: 0.6012785
+    - Position:
+        x: -1.830461
+        y: 12.01
+        z: -2.7464302
+      TangentIn:
+        x: 0
+        y: -0.000000074505806
+        z: -0.25928214
+      TangentOut:
+        x: -0.000000029802322
+        y: -0.000000029802322
+        z: 0.47396943
+      Rotation:
+        value:
+          x: 0.00989575
+          y: -0.94235075
+          z: -0.30508024
+          w: 0.1371251
+    - Position:
+        x: 4.809539
+        y: 12.52
+        z: -0.57643014
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.7004184
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.7004184
+      Rotation:
+        value:
+          x: 0.18784276
+          y: 0.55660367
+          z: 0.31673262
+          w: 0.7447065
+    m_MetaData:
+    - Mode: 0
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 0
+      Tension: 0.5
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Knots:
+    m_KnotsLink: []
 --- !u!1 &1929946288
 GameObject:
   m_ObjectHideFlags: 0
@@ -12594,6 +13413,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1944277014}
   - component: {fileID: 1944277015}
+  - component: {fileID: 1944277017}
+  - component: {fileID: 1944277016}
   m_Layer: 0
   m_Name: WinCam (2)
   m_TagString: Untagged
@@ -12609,8 +13430,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1944277013}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: 0.26126343, z: -0, w: 0.96526754}
-  m_LocalPosition: {x: -3.63, y: 3.06, z: -1.98}
+  m_LocalRotation: {x: 0.5121371, y: 0.08086681, z: -0.048511602, w: 0.8537112}
+  m_LocalPosition: {x: -2.92, y: 13.49, z: -2.4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -12659,6 +13480,69 @@ MonoBehaviour:
       BarrelClipping: 0.25
       Anamorphism: 0
   BlendHint: 0
+--- !u!114 &1944277016
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944277013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f38bda98361e1de48a4ca2bd86ea3c17, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineRotationComposer
+  Composition:
+    ScreenPosition: {x: 0, y: 0}
+    DeadZone:
+      Enabled: 0
+      Size: {x: 0.2, y: 0.2}
+    HardLimits:
+      Enabled: 0
+      Size: {x: 0.8, y: 0.8}
+      Offset: {x: 0, y: 0}
+  CenterOnActivate: 1
+  TargetOffset: {x: 0, y: 0, z: 0}
+  Damping: {x: 0, y: 0}
+  Lookahead:
+    Enabled: 0
+    Time: 0
+    Smoothing: 0
+    IgnoreY: 0
+--- !u!114 &1944277017
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1944277013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 90eebaab98e4b44b0ba8c79821e554e1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Cinemachine::Unity.Cinemachine.CinemachineSplineDolly
+  m_SplineSettings:
+    Spline: {fileID: 742399445}
+    Position: 0
+    Units: 1
+  SplineOffset: {x: 0, y: 0, z: 0}
+  CameraRotation: 0
+  Damping:
+    Enabled: 0
+    Position: {x: 0, y: 0, z: 0}
+    Angular: 0
+  AutomaticDolly:
+    Enabled: 0
+    Method:
+      rid: -2
+  m_LegacyPosition: -1
+  m_LegacyUnits: 0
+  m_LegacySpline: {fileID: 0}
+  references:
+    version: 2
+    RefIds:
+    - rid: -2
+      type: {class: , ns: , asm: }
 --- !u!1001 &1953822327
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -13019,6 +13903,218 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2013639596}
   m_CullTransparentMesh: 1
+--- !u!1 &2030924247
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2030924248}
+  - component: {fileID: 2030924249}
+  m_Layer: 0
+  m_Name: WinSpline (1)
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2030924248
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030924247}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -3.379539, y: 0.5000005, z: 0.25643015}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1122233412}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2030924249
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2030924247}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dab5c7d4c32e743048dfca98e2d5914f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Splines::UnityEngine.Splines.SplineContainer
+  m_Spline:
+    m_EditModeType: 1
+    m_Knots: []
+    m_MetaData: []
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Splines:
+  - m_EditModeType: 1
+    m_Knots:
+    - Position:
+        x: -0.34046102
+        y: 8.539999
+        z: 3.0335698
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.14504483
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.14504483
+      Rotation:
+        value:
+          x: -0.025773166
+          y: 0.95189625
+          z: -0.04614892
+          w: -0.30182686
+    - Position:
+        x: -1.1704612
+        y: 8.389999
+        z: 1.8535697
+      TangentIn:
+        x: 0.34636736
+        y: -0.12148285
+        z: -0.45248652
+      TangentOut:
+        x: -0.000000044703484
+        y: -0.00000011455268
+        z: 0.2182472
+      Rotation:
+        value:
+          x: 0.17524566
+          y: 0.96884304
+          z: -0.08949122
+          w: -0.15041053
+    - Position:
+        x: -1.310461
+        y: 8.309999
+        z: 1.2435699
+      TangentIn:
+        x: -0.000000067055225
+        y: -0.00000012479722
+        z: -0.19844313
+      TangentOut:
+        x: -0.000000022351742
+        y: -0.000000007450581
+        z: 0.31989577
+      Rotation:
+        value:
+          x: 0.25034326
+          y: 0.9610406
+          z: -0.090813704
+          w: -0.07404162
+    - Position:
+        x: -0.9004612
+        y: 8.189999
+        z: 0.51356983
+      TangentIn:
+        x: 0
+        y: 0.00000008940697
+        z: -0.19975387
+      TangentOut:
+        x: -0.000000029802322
+        y: -0.00000012665987
+        z: 0.238399
+      Rotation:
+        value:
+          x: 0.31947854
+          y: 0.8761453
+          z: 0.032987043
+          w: 0.35946468
+    - Position:
+        x: 1.959539
+        y: 8.299999
+        z: -0.7964302
+      TangentIn:
+        x: 0
+        y: 0.00000028312206
+        z: -0.84173155
+      TangentOut:
+        x: 0.00000011920929
+        y: 0.0000000037252903
+        z: 1.1060526
+      Rotation:
+        value:
+          x: -0.004537442
+          y: 0.7966099
+          z: 0.06533782
+          w: 0.60093516
+    - Position:
+        x: 4.319539
+        y: 8.66
+        z: 0.43356985
+      TangentIn:
+        x: -0
+        y: -0
+        z: -0.28450716
+      TangentOut:
+        x: 0
+        y: 0
+        z: 0.42312694
+      Rotation:
+        value:
+          x: -0.21287571
+          y: 0.009083015
+          z: 0.5623191
+          w: 0.7989985
+    - Position:
+        x: -1.6104608
+        y: 8.969999
+        z: 0.5835698
+      TangentIn:
+        x: -4.3729534
+        y: -0.63082886
+        z: -6.002162
+      TangentOut:
+        x: -0.000000014901161
+        y: 0.00000053830445
+        z: 0.39328974
+      Rotation:
+        value:
+          x: 0.033487417
+          y: -0.32357526
+          z: -0.03498307
+          w: 0.9449624
+    m_MetaData:
+    - Mode: 0
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    - Mode: 0
+      Tension: 0.5
+    - Mode: 4
+      Tension: 0.5
+    m_Closed: 0
+    m_IntData:
+      m_Data: []
+    m_FloatData:
+      m_Data: []
+    m_Float4Data:
+      m_Data: []
+    m_ObjectData:
+      m_Data: []
+  m_Knots:
+    m_KnotsLink: []
 --- !u!1 &2043612403
 GameObject:
   m_ObjectHideFlags: 0
@@ -13050,6 +14146,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 872cf9d4905e4ec3bad94d33a1285a80, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  _testTyrannoWinDanceOnStart: 1
+  _testWinTrigger: Win2
+  winAnimationExtraTime: 2
+  animationEnterTimeout: 1.5
+  animationMaxWaitTime: 15
+  _chickenDefeatFrontWaitDuration: 1
   _matchData:
     _tournamentStage: 0
     _playerWins: 0
@@ -13121,7 +14223,7 @@ MonoBehaviour:
   _idleBlendDuration: 0.2
   _hpApplyDelay: 2
   _postHpDelay: 2
-  _danceAnimationDuration: 2
+  _danceAnimationDuration: 4
   _resultTextDelay: 2
   _countdownStepDuration: 2
   _countdownGapDuration: 0.3
@@ -13130,14 +14232,14 @@ MonoBehaviour:
   _hitStopDuration: 0.07
   _shakeMultiplier: 1
   _chickenDefeatHeight: 3
-  _chickenDefeatRiseDuration: 0.65
+  _chickenDefeatRiseDuration: 2
   _chickenDefeatFallDuration: 0.45
   _chickenDefeatLandingY: 0
   _chickenDefeatZRotation: -90
   _chickenDefeatWideShotDuration: 1.4
   _sealedWarningText: {fileID: 0}
-  _testTyrannoWinDanceOnStart: 1
-  _testWinTrigger: Win
+  _tyrannoWinCameraStartPosition: {x: -6, y: 4, z: -3}
+  _tyrannoWinCameraEndOffset: {x: 0, y: 0, z: 0}
 --- !u!4 &2043612405
 Transform:
   m_ObjectHideFlags: 0
@@ -14480,6 +15582,7 @@ SceneRoots:
   - {fileID: 133668046}
   - {fileID: 341776528}
   - {fileID: 801883925}
+  - {fileID: 1122233412}
   - {fileID: 922444}
   - {fileID: 902086041}
   - {fileID: 1411373130}
@@ -14489,3 +15592,4 @@ SceneRoots:
   - {fileID: 658968652}
   - {fileID: 947127832}
   - {fileID: 842003460}
+  - {fileID: 514667436}

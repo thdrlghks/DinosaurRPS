@@ -29,6 +29,9 @@ namespace Managers
         [SerializeField] private float animationEnterTimeout = 1.5f;
         [SerializeField] private float animationMaxWaitTime = 15f;
 
+        [Tooltip("닭 정면 카메라에서 날아가기 전 대기 시간")]
+        [SerializeField, Min(0f)] private float _chickenDefeatFrontWaitDuration = 2f;
+
         [Header("Game Data")] [SerializeField] private MatchData _matchData;
         [SerializeField] private TournamentStage _currentStage = TournamentStage.QuarterFinals;
         
@@ -1662,13 +1665,17 @@ namespace Managers
         {
             if (_opponentAnimator == null) return;
 
-            PlaySfx(SfxId.ChickenDefeat); // 타격음 재생
+            // 정면 카메라에서 날아가기 전 대기
+            await DelayIfNeeded(
+                _chickenDefeatFrontWaitDuration,
+                cancellationToken);
+
+            PlaySfx(SfxId.ChickenDefeat);
 
             Transform chicken = _opponentAnimator.transform;
             Vector3 startPosition = chicken.localPosition;
-            float backwardOffset = -5f; // Z축으로 날아가도록 수정하신 부분
+            float backwardOffset = -5f;
 
-            // 최고점까지만 계산
             Vector3 peakPosition = new Vector3(
                 startPosition.x,
                 _chickenDefeatLandingY + _chickenDefeatHeight,
@@ -1678,7 +1685,6 @@ namespace Managers
             Quaternion fallenRotation =
                 startRotation * Quaternion.Euler(0f, 0f, _chickenDefeatZRotation);
 
-            // 공중으로 뜨는 애니메이션 1개만 실행!
             await AnimateChickenTransform(
                 chicken,
                 startPosition,
@@ -1688,8 +1694,6 @@ namespace Managers
                 _chickenDefeatRiseDuration,
                 true,
                 cancellationToken);
-
-            // 떨어지는 코드는 빼버립니다. 여기서 끝!
         }
 
         private async UniTask PlayChickenFinalDefeat(CancellationToken cancellationToken)
