@@ -15,7 +15,7 @@ namespace Managers
             {
                 if (_instance == null)
                 {
-                    _instance = FindObjectOfType<SceneController>();
+                    _instance = FindFirstObjectByType<SceneController>();
                     if (_instance == null)
                     {
                         GameObject go = new GameObject("SceneController");
@@ -43,14 +43,10 @@ namespace Managers
         [SerializeField] private string _quarterFinalsScene = "QuarterFinals"; // 8강 전투
         [SerializeField] private string _end80Scene = "02TutorialEnd";     // 닭 패배 컷신
         [SerializeField] private string _end8Scene = "05Start4";           // 8강 승리 후 4강 시작 컷신
-        [SerializeField] private string _start4Scene = "05Start4";         // 4강 시작 컷신
         [SerializeField] private string _semiFinalsScene = "06Lava";       // 4강 전투
         [SerializeField] private string _end4Scene = "07End4";             // 4강 승리 컷신
-        [SerializeField] private string _start2Scene = "08Start2";         // 결승 시작 컷신
         [SerializeField] private string _finalRoundScene = "FinalRound";   // 결승 전투
         [SerializeField] private string _end2Scene = "10End2";             // 최종 승리 컷신
-        [Tooltip("결승 승리 시 최종 승리 컷신 뒤에 재생될 굿 엔딩 씬")]
-        [SerializeField] private string _goodEndingScene = "VictoryAnimation";
         [Tooltip("결승 패배 시 재생될 배드 엔딩 씬")]
         [SerializeField] private string _badEndingScene = "BadAnimation";
 
@@ -77,75 +73,54 @@ namespace Managers
         
         public void LoadScene(string sceneName)
         {
-            if (_isLoading)
+            BeginSceneLoad(sceneName, 0f);
+        }
+
+        private void BeginSceneLoad(string sceneName, float delay)
+        {
+            if (_isLoading || string.IsNullOrWhiteSpace(sceneName) || !isActiveAndEnabled) return;
+            if (!Application.CanStreamedLevelBeLoaded(sceneName))
             {
+                Debug.LogError($"Cannot load scene '{sceneName}'. Add it to the active build profile.", this);
                 return;
             }
 
-            if (string.IsNullOrEmpty(sceneName))
-            {
-                return;
-            }
-
-            OnSceneLoadStarted?.Invoke(sceneName);
-            StartCoroutine(LoadSceneAsync(sceneName));
+            // Reserve the transition before callbacks or the result delay can request another one.
+            _isLoading = true;
+            StartCoroutine(LoadSceneAsync(sceneName, delay));
         }
 
-        /// <summary>
-        /// 씬 로딩 완료까지 대기하는 코루틴 버전. 시퀀스 내부에서 사용.
-        /// </summary>
-        private IEnumerator LoadSceneAndWait(string sceneName)
+        private IEnumerator LoadSceneAsync(string sceneName, float delay)
         {
-            if (string.IsNullOrEmpty(sceneName)) yield break;
-
-            OnSceneLoadStarted?.Invoke(sceneName);
-            _isLoading = true;
-            ShowLoadingScreen();
-
-            AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
-
-            if (asyncLoad == null)
+            try
             {
-                Debug.LogError($"Failed to load scene: {sceneName}");
+                if (delay > 0f) yield return new WaitForSeconds(delay);
+                OnSceneLoadStarted?.Invoke(sceneName);
+                ShowLoadingScreen();
+                AsyncOperation asyncLoad = TryLoadScene(sceneName);
+                if (asyncLoad == null) yield break;
+                while (!asyncLoad.isDone) yield return null;
+            }
+            finally
+            {
                 HideLoadingScreen();
                 _isLoading = false;
-                yield break;
             }
 
-            while (!asyncLoad.isDone)
-            {
-                yield return null;
-            }
-
-            HideLoadingScreen();
-            _isLoading = false;
             OnSceneLoadCompleted?.Invoke(sceneName);
         }
 
-        private IEnumerator LoadSceneAsync(string sceneName)
+        private AsyncOperation TryLoadScene(string sceneName)
         {
-            _isLoading = true;
-            ShowLoadingScreen();
-
-            AsyncOperation asyncLoad = SceneManager.LoadSceneAsync(sceneName);
-
-            if (asyncLoad == null)
+            try
             {
-                Debug.LogError($"Failed to load scene: {sceneName}");
-                HideLoadingScreen();
-                _isLoading = false;
-                yield break;
+                return SceneManager.LoadSceneAsync(sceneName);
             }
-
-            while (!asyncLoad.isDone)
+            catch (Exception exception)
             {
-                float progress = Mathf.Clamp01(asyncLoad.progress / 0.9f);
-                yield return null;
+                Debug.LogError($"Failed to load scene '{sceneName}': {exception.Message}", this);
+                return null;
             }
-
-            HideLoadingScreen();
-            _isLoading = false;
-            OnSceneLoadCompleted?.Invoke(sceneName);
         }
         
         public void LoadMainMenu()
@@ -199,10 +174,10 @@ namespace Managers
         
         public void HandleTournamentResult(bool isWin, TournamentStage currentStage)
         {
-            if (isWin)
-                StartCoroutine(HandleTournamentVictory(currentStage));
-            else
-                StartCoroutine(HandleTournamentDefeat(currentStage));
+            string nextScene = isWin
+                ? GetVictoryScene(currentStage)
+                : currentStage == TournamentStage.Finals ? _badEndingScene : _mainMenuScene;
+            BeginSceneLoad(nextScene, 1f);
         }
 
         // 전투 승리 시 "다음 컷신 한 편"만 로드한다.
@@ -211,9 +186,9 @@ namespace Managers
         //   8강 승리      → 05Start4(4강 시작) →영상→ 06Lava(4강)
         //   4강 승리      → 07End4 →영상→ 08Start2 →영상→ FinalRound(결승)
         //   결승 승리     → 10End2(최종 승리) →영상→ VictoryAnimation(굿 엔딩)
-        private IEnumerator HandleTournamentVictory(TournamentStage currentStage)
+        private string GetVictoryScene(TournamentStage currentStage)
         {
-            string nextScene = currentStage switch
+            return currentStage switch
             {
                 TournamentStage.Qualifiers    => _end80Scene, // 닭 패배 컷신
                 TournamentStage.QuarterFinals => _end8Scene,  // 8강 승리 후 4강 시작 컷신
@@ -222,20 +197,18 @@ namespace Managers
                 _ => _mainMenuScene
             };
 
-            yield return new WaitForSeconds(1f);
-            yield return LoadSceneAndWait(nextScene);
         }
 
-        // 패배 처리: 결승 패배만 배드 엔딩으로, 그 외 단계 패배는 메인 메뉴로.
-        private IEnumerator HandleTournamentDefeat(TournamentStage currentStage)
+        private void OnDisable()
         {
-            yield return new WaitForSeconds(1f);
+            StopAllCoroutines();
+            HideLoadingScreen();
+            _isLoading = false;
+        }
 
-            string nextScene = currentStage == TournamentStage.Finals
-                ? _badEndingScene   // 결승 패배 → 배드 엔딩
-                : _mainMenuScene;   // 그 외 패배 → 메인 메뉴
-
-            yield return LoadSceneAndWait(nextScene);
+        private void OnDestroy()
+        {
+            if (_instance == this) _instance = null;
         }
         
         public string GetCurrentSceneName()

@@ -101,15 +101,7 @@ namespace Core.Data
 
         private int GetMaxHealthForStage(TournamentStage stage, bool isPlayer)
         {
-            return stage switch
-            {
-                TournamentStage.Qualifiers => isPlayer ? 999 : 1,  // 튜토리얼: 플레이어 무적, 닭 1방
-                TournamentStage.QuarterFinals => 2,                // 8강: 2점제
-                TournamentStage.SemiFinals => 2,
-                TournamentStage.Finals => 2,
-                TournamentStage.GrandFinals => 1,
-                _ => 2
-            };
+            return TournamentRules.GetMaxHealthForStage(stage, isPlayer);
         }
     }
 }

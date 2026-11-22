@@ -92,8 +92,8 @@ public class SettingUI : MonoBehaviour
         masterVolumeSlider.onValueChanged.AddListener(val =>
         {
             s.masterVolume = val;
+            // The listener already scales every AudioSource, including the menu video.
             AudioListener.volume = val;
-            if (videoAudioSource != null) videoAudioSource.volume = val;
         });
         effectVolumeSlider.onValueChanged.AddListener(val =>
         {
@@ -120,7 +120,6 @@ public class SettingUI : MonoBehaviour
         s.effectVolume = backupEffectVolume;
         s.isFullScreen = backupIsFullScreen;
         AudioListener.volume = backupMasterVolume;
-        if (videoAudioSource != null) videoAudioSource.volume = backupMasterVolume;
         if (SFXManager.Instance != null) SFXManager.Instance.UpdateEffectVolume(backupEffectVolume);
         Screen.fullScreen = backupIsFullScreen;
         gameObject.SetActive(false);

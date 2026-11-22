@@ -117,8 +117,16 @@ namespace Core.Data
         {
             if (!PlayerPrefs.HasKey(SAVE_KEY)) return;
 
-            string json = PlayerPrefs.GetString(SAVE_KEY);
-            var data = JsonUtility.FromJson<BattleHistorySaveData>(json);
+            BattleHistorySaveData data;
+            try
+            {
+                data = JsonUtility.FromJson<BattleHistorySaveData>(PlayerPrefs.GetString(SAVE_KEY));
+            }
+            catch (ArgumentException)
+            {
+                Debug.LogWarning("[BattleHistory] 저장 데이터가 손상되어 무시합니다.");
+                return;
+            }
 
             if (data?.Matches == null)
             {
@@ -127,10 +135,17 @@ namespace Core.Data
             }
 
             _matchHistory.Clear();
+            int skipped = 0;
             foreach (var matchData in data.Matches)
             {
-                _matchHistory.Add(SaveDataToMatchRecord(matchData));
+                if (TryRestoreMatch(matchData, out var record))
+                    _matchHistory.Add(record);
+                else
+                    skipped++;
             }
+
+            if (skipped > 0)
+                Debug.LogWarning($"[BattleHistory] 손상된 매치 기록 {skipped}개를 건너뛰었습니다.");
 
             Debug.Log($"[BattleHistory] 기록 로드: {_matchHistory.Count}개 매치");
         }
@@ -139,6 +154,7 @@ namespace Core.Data
         {
             _matchHistory.Clear();
             PlayerPrefs.DeleteKey(SAVE_KEY);
+            PlayerPrefs.Save();
             Debug.Log("[BattleHistory] 기록 초기화");
         }
 
@@ -164,9 +180,39 @@ namespace Core.Data
             };
         }
 
-        private MatchRecord SaveDataToMatchRecord(MatchRecordSaveData data)
+        private static bool TryRestoreMatch(MatchRecordSaveData data, out MatchRecord record)
         {
-            var record = new MatchRecord((TournamentStage)data.Stage);
+            record = null;
+            if (data == null || data.Rounds == null ||
+                !Enum.IsDefined(typeof(TournamentStage), data.Stage) ||
+                (data.FinalResult != -1 && !Enum.IsDefined(typeof(GameResult), data.FinalResult)))
+                return false;
+
+            DateTime startTime;
+            DateTime? endTime;
+            try
+            {
+                startTime = DateTime.FromBinary(data.StartTime);
+                endTime = data.EndTime == 0 ? (DateTime?)null : DateTime.FromBinary(data.EndTime);
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
+            if (startTime == DateTime.MinValue ||
+                (data.FinalResult >= 0 && !endTime.HasValue) ||
+                (endTime.HasValue && endTime.Value < startTime))
+                return false;
+
+            foreach (var round in data.Rounds)
+            {
+                if (round == null || !Enum.IsDefined(typeof(HandType), round.PlayerHand) ||
+                    !Enum.IsDefined(typeof(HandType), round.OpponentHand) ||
+                    !Enum.IsDefined(typeof(GameResult), round.Result))
+                    return false;
+            }
+
+            record = new MatchRecord((TournamentStage)data.Stage);
             
             foreach (var roundData in data.Rounds)
             {
@@ -182,7 +228,8 @@ namespace Core.Data
                 record.Complete((GameResult)data.FinalResult);
             }
 
-            return record;
+            record.RestoreTimes(startTime, data.FinalResult >= 0 ? endTime : null);
+            return true;
         }
 
         #endregion

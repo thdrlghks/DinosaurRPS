@@ -264,6 +264,9 @@ public class CameraManager : MonoBehaviour
         // 해당 승리 카메라 활성화
         SwitchCamera(binding.camera);
 
+        // A fixed victory shot intentionally has no spline dolly.
+        if (!binding.moveAlongSpline) return;
+
         // 해당 카메라의 Spline Dolly 가져오기
         CinemachineSplineDolly splineDolly =
             binding.camera.GetComponent<CinemachineSplineDolly>();

@@ -69,6 +69,61 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 215d3bf97932f4643b3a919f870ae02a, type: 3}
     volume: 1
     pitchRange: {x: 1, y: 1}
+  - id: 1
+    clips:
+    - {fileID: 8300000, guid: 2b8097abc09072c4d9bae1049d8dbbe0, type: 3}
+    volume: 0.45
+    pitchRange: {x: 0.97, y: 1.03}
+  - id: 2
+    clips:
+    - {fileID: 8300000, guid: d324bca2d3b468440877a68150bff453, type: 3}
+    volume: 0.5
+    pitchRange: {x: 1, y: 1}
+  - id: 4
+    clips:
+    - {fileID: 8300000, guid: 232a51663d9b17940a337c37a82f920d, type: 3}
+    volume: 0.48
+    pitchRange: {x: 0.98, y: 1.02}
+  - id: 5
+    clips:
+    - {fileID: 8300000, guid: 53fde655419f937479c8eedadb1318b2, type: 3}
+    volume: 0.72
+    pitchRange: {x: 0.94, y: 1.04}
+  - id: 7
+    clips:
+    - {fileID: 8300000, guid: 5a85a04da0b56c64b8e1c4fd2da092de, type: 3}
+    volume: 0.58
+    pitchRange: {x: 1, y: 1}
+  - id: 8
+    clips:
+    - {fileID: 8300000, guid: f01730cb3487a364795a7006df0e75cb, type: 3}
+    volume: 0.52
+    pitchRange: {x: 1, y: 1}
+  - id: 9
+    clips:
+    - {fileID: 8300000, guid: 5ace8fa4ee9103543ac29c1e85bf5911, type: 3}
+    volume: 0.5
+    pitchRange: {x: 0.96, y: 1.04}
+  - id: 10
+    clips:
+    - {fileID: 8300000, guid: c79ea01d80a33c74187703ad66e8e4eb, type: 3}
+    volume: 0.5
+    pitchRange: {x: 0.92, y: 0.98}
+  - id: 11
+    clips:
+    - {fileID: 8300000, guid: cac59288a20ae7a4795fb1a253a11411, type: 3}
+    volume: 0.42
+    pitchRange: {x: 1.2, y: 1.25}
+  - id: 12
+    clips:
+    - {fileID: 8300000, guid: 55621528aa258db42b84eca0097e6422, type: 3}
+    volume: 0.65
+    pitchRange: {x: 1, y: 1}
+  - id: 13
+    clips:
+    - {fileID: 8300000, guid: 3f366c54526e8774b9a64201800786ca, type: 3}
+    volume: 0.6
+    pitchRange: {x: 1, y: 1}
   _initialSourceCount: 8
   _bgmSource: {fileID: 0}
   _bgmVolume: 0.6

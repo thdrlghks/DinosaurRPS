@@ -1,6 +1,7 @@
 using Core.Data;
 using Core.Enums;
 using Core.Interfaces;
+using Core.Rules;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using DigitalRuby.LightningBolt;
@@ -21,7 +22,6 @@ namespace Managers
         #region Variables
 
         [Header("Win Dance Test")]
-        [SerializeField] private bool _testTyrannoWinDanceOnStart = true;
         [SerializeField] private string _testWinTrigger = "Win3";
 
         [Header("Win Animation")]
@@ -121,10 +121,7 @@ namespace Managers
         [SerializeField] private float _resultDisplayTime = 2f;
         [SerializeField, Range(1f, 5f)] private float _rawImageDisplayTime = 2f;
         [SerializeField, Range(0.05f, 0.5f)] private float _idleBlendDuration = 0.2f;
-        [SerializeField, Min(0f)] private float _hpApplyDelay = 2f;
         [SerializeField, Min(0f)] private float _postHpDelay = 2f;
-        [Tooltip("Win/Lose 댄스 애니메이션 총 길이 — 이 시간이 지난 후 HP가 감소합니다")]
-        [SerializeField, Min(0f)] private float _danceAnimationDuration = 2f;
         [SerializeField, Min(0f)] private float _resultTextDelay = 2f;
         [SerializeField, Min(0.5f)] private float _countdownStepDuration = 2.4f;
         [SerializeField, Range(0f, 1f)] private float _countdownGapDuration = 0.5f;
@@ -209,7 +206,7 @@ namespace Managers
             _tutorial = GetComponent<TutorialDirector>();
             if (_sfxManager == null)
             {
-                _sfxManager = FindObjectOfType<SFXManager>();
+                _sfxManager = FindFirstObjectByType<SFXManager>();
                 if (_sfxManager == null)
                     Debug.LogError("[TournamentGameManager] SFXManager not found. Assign it in the Inspector.", this);
             }
@@ -230,7 +227,7 @@ namespace Managers
 
             if (_uiManager == null)
             {
-                _uiManager = FindObjectOfType<UIManager>();
+                _uiManager = FindFirstObjectByType<UIManager>();
                 if (_uiManager == null)
                     Debug.LogError("[TournamentGameManager] UIManager not found. Assign it in the Inspector.", this);
             }
@@ -331,12 +328,6 @@ namespace Managers
 
         private void Start()
         {
-            if (_testTyrannoWinDanceOnStart)
-            {
-                TestTyrannoWinDance().Forget();
-                return;
-            }
-
             TournamentIntro().Forget();
         }
 
@@ -532,7 +523,7 @@ namespace Managers
             }
 
             SetBattleUIVisible(false);
-            await PlayCanvasIntroAnimation();
+            await PlayCanvasIntroAnimation(cancellationToken);
             SetBattleUIVisible(true);
             StartRound().Forget();
         }
@@ -541,8 +532,17 @@ namespace Managers
 
         #region PlayCanvasIntroAnimation
 
-        private async UniTask PlayCanvasIntroAnimation()
+        private async UniTask PlayCanvasIntroAnimation(CancellationToken cancellationToken)
         {
+            // Missing optional portrait art must not prevent the match from starting.
+            if (_playerCanvas == null || _opponentCanvas == null)
+            {
+                if (_startBackGround != null) _startBackGround.SetActive(false);
+                if (_playerCanvas != null) _playerCanvas.SetActive(false);
+                if (_opponentCanvas != null) _opponentCanvas.SetActive(false);
+                return;
+            }
+
             if (_startBackGround != null) _startBackGround.SetActive(true);
             var playerRect = _playerCanvas.GetComponent<RectTransform>();
             var opponentRect = _opponentCanvas.GetComponent<RectTransform>();
@@ -582,16 +582,16 @@ namespace Managers
                 if (opponentRect != null)
                     opponentRect.anchoredPosition = Vector2.Lerp(opponentStartPos, opponentFinalPos, t);
 
-                await UniTask.Yield();
+                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
 
             // 두 캐릭터가 중앙에 만나는 순간 불길과 불씨가 퍼진다.
             IntroFireBurst.PlayAsync(
                 _playerCanvas.transform.parent as RectTransform,
                 _roundStartFlameTexture, _roundStartEmberTexture,
-                _roundStartFireDuration, this.GetCancellationTokenOnDestroy()).Forget();
+                _roundStartFireDuration, cancellationToken).Forget();
 
-            await UniTask.Delay((int)(meetTime * 1000));
+            await UniTask.Delay((int)(meetTime * 1000), cancellationToken: cancellationToken);
 
             var playerGraphics = _playerCanvas.GetComponentsInChildren<Graphic>(includeInactive: true);
             var opponentGraphics = _opponentCanvas.GetComponentsInChildren<Graphic>(includeInactive: true);
@@ -612,10 +612,10 @@ namespace Managers
                 SetAlpha(playerGraphics, a);
                 SetAlpha(opponentGraphics, a);
 
-                await UniTask.Yield();
+                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
             }
 
-            _startBackGround.SetActive(false);
+            if (_startBackGround != null) _startBackGround.SetActive(false);
             _playerCanvas.SetActive(false);
             _opponentCanvas.SetActive(false);
 
@@ -710,7 +710,8 @@ namespace Managers
             if (_sealedWarningText == null) return;
 
             _warningCts?.Cancel();
-            _warningCts = new CancellationTokenSource();
+            _warningCts?.Dispose();
+            _warningCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
 
             PlaySfx(SfxId.HandSealed);
             _sealedWarningText.text = message;
@@ -740,11 +741,16 @@ namespace Managers
             if (_roundInProgress) return;
 
             _roundInProgress = true;
+            var cancellationToken = this.GetCancellationTokenOnDestroy();
+            await UniTask.Delay(500, cancellationToken: cancellationToken);
+            await StartCountdownAndBattle(cancellationToken);
+        }
 
-            //abc_camController.playIntro = true;
-
-            await UniTask.Delay(500);
-            await StartCountdownAndBattle(this.GetCancellationTokenOnDestroy());
+        private void OnDestroy()
+        {
+            _warningCts?.Cancel();
+            _warningCts?.Dispose();
+            _warningCts = null;
         }
 
         #region StartCountdownAndBattle
@@ -990,6 +996,7 @@ namespace Managers
 
         private void InitializeMatch()
         {
+            if (_matchData == null) _matchData = new MatchData();
             _matchData.SetStage(_currentStage);
             var history = BattleHistoryManager.Instance;
             if (history == null)
@@ -1000,10 +1007,6 @@ namespace Managers
             if (_uiManager != null)
             {
                 _uiManager.InitializeHealthBars(_currentStage);
-                _uiManager.SetMaxHealth(
-                    GetMaxHealthForStage(_currentStage, true),
-                    GetMaxHealthForStage(_currentStage, false)
-                );
                 // 승리 점수 pip 초기화 (모두 기본 이미지 ON)
                 _uiManager.UpdateVictoryScore(_matchData.PlayerWins, _matchData.OpponentWins);
             }
@@ -1015,15 +1018,7 @@ namespace Managers
 
         private int GetMaxHealthForStage(TournamentStage stage, bool isPlayer)
         {
-            return stage switch
-            {
-                TournamentStage.Qualifiers => isPlayer ? 999 : 1,  // 튜토리얼: 플레이어 무적, 닭 1방
-                TournamentStage.QuarterFinals => 2,                // 8강: 2점제
-                TournamentStage.SemiFinals => 2,
-                TournamentStage.Finals => 2,
-                TournamentStage.GrandFinals => 1,
-                _ => 2
-            };
+            return TournamentRules.GetMaxHealthForStage(stage, isPlayer);
         }
 
         #region ProcessRound
@@ -1032,7 +1027,7 @@ namespace Managers
             int previousStateHash,
             CancellationToken cancellationToken)
         {
-            if (animator == null)
+            if (!CanUseAnimator(animator))
             {
                 return default;
             }
@@ -1043,6 +1038,7 @@ namespace Managers
             while (elapsed < timeout)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (!CanUseAnimator(animator)) return default;
 
                 if (!animator.IsInTransition(AnimationLayerIndex))
                 {
@@ -1073,7 +1069,7 @@ namespace Managers
             _matchData.RecordResult(result);
             BattleHistoryManager.Instance?.RecordRound(playerHand, opponentHand, result);
 
-            // === 비김 처리: 카메라 이동 + 손 모션만 보여주고 바로 다시 라운드 ===
+            // A draw keeps both scores unchanged, but still needs an explicit result.
             if (result == GameResult.Draw)
             {
                 Debug.Log("[ProcessRound] 비김! 손 모션 보여주고 바로 다시 라운드 시작");
@@ -1085,10 +1081,14 @@ namespace Managers
                 await ShowHandResultPreview(playerHand, opponentHand, cancellationToken);
                 HideRPSSelectUI();
                 SetBattleUIVisible(true);
+                if (_uiManager != null) _uiManager.ShowResultUI(GameResult.Draw);
+                PlaySfx(SfxId.RoundDraw);
 
                 // 카메라 복귀
                 SwitchToIdleCamera();
-                await UniTask.Delay(300, cancellationToken: cancellationToken);
+                await UniTask.Delay(1000, cancellationToken: cancellationToken);
+                if (_uiManager != null) _uiManager.HideResultUI();
+                StopResultSfx();
 
                 ResetAnimations();
                 return true;
@@ -1131,11 +1131,6 @@ namespace Managers
 
                 // 1. 티라노 + 현재 카메라 공통 상승
                 await RaiseTyrannoWithCamera(cancellationToken);
-
-                Debug.Log(
-                    $"[Camera Debug] After Raise: " +
-                    $"{Camera.main.transform.position}"
-                );
 
             }
             // 3. 배틀 애니메이션 재생
@@ -1426,8 +1421,11 @@ namespace Managers
             if (_cameraCanvas != null)
                 _cameraCanvas.SetActive(true);
 
+            bool useSpritePreview = _cameraCanvas == null;
             try
             {
+                if (useSpritePreview && _uiManager != null)
+                    _uiManager.ShowHandPreview(playerHand, opponentHand);
                 Animator borrowedPaperAnimator = null;
                 if (playerHand == HandType.Paper && _playerHandRawImage != null &&
                     _borrowedPaperPreviewPrefab != null)
@@ -1454,6 +1452,7 @@ namespace Managers
             }
             finally
             {
+                if (useSpritePreview && _uiManager != null) _uiManager.HideHandPreview();
                 if (_borrowedPaperPreview != null) _borrowedPaperPreview.End();
                 RestoreHandCamFollow();
                 SetHandCamerasEnabled(false);
@@ -1501,7 +1500,7 @@ namespace Managers
             int previousStateHash,
             CancellationToken cancellationToken)
         {
-            if (animator == null)
+            if (!CanUseAnimator(animator))
             {
                 return;
             }
@@ -1513,6 +1512,7 @@ namespace Managers
 
             while (elapsed < waitForEnterTimeout)
             {
+                if (!CanUseAnimator(animator)) return;
                 AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
                 // Wait for the incoming blend to finish before treating this as
                 // the hand pose. A transition alone does not mean the hand is ready.
@@ -1535,6 +1535,7 @@ namespace Managers
             elapsed = 0f;
             while (elapsed < waitForEndTimeout)
             {
+                if (!CanUseAnimator(animator)) return;
                 AnimatorStateInfo stateInfo = animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
                 if (stateInfo.fullPathHash != handStateHash)
                 {
@@ -1983,22 +1984,17 @@ namespace Managers
 
         private void PlayHandAnimation(Animator animator, HandType hand)
         {
-            if (animator == null) return;
-
-            string label = animator == _opponentAnimator ? "Tyranno" : "Player";
+            if (!CanUseAnimator(animator)) return;
 
             switch (hand)
             {
                 case HandType.Rock:
-                    Debug.LogError($"[{label}] SetTrigger: Rock");
                     animator.SetTrigger("Rock");
                     break;
                 case HandType.Paper:
-                    Debug.LogError($"[{label}] SetTrigger: Paper");
                     animator.SetTrigger("Paper");
                     break;
                 case HandType.Scissors:
-                    Debug.LogError($"[{label}] SetTrigger: Scissors");
                     animator.SetTrigger("Scissors");
                     break;
             }
@@ -2016,7 +2012,7 @@ namespace Managers
                 _ => SfxId.RoundDraw
             });
 
-            if (_playerAnimator != null)
+            if (CanUseAnimator(_playerAnimator))
             {
                 switch (result)
                 {
@@ -2037,20 +2033,18 @@ namespace Managers
                 }
             }
 
-            if (_opponentAnimator != null)
+            if (CanUseAnimator(_opponentAnimator))
             {
                 switch (result)
                 {
                     case GameResult.Win:
-                        Debug.LogError("[Tyranno] SetTrigger: Lose");
+                        SetTriggerIfConfigured(_opponentAnimator, _opponentLoseTrigger);
                         break;
                     case GameResult.Lose:
                         string opponentWinTrigger = GetRandomTrigger(_opponentWinTriggers, "Win");
-                        Debug.LogError($"[Tyranno] SetTrigger: {opponentWinTrigger}");
                         _opponentAnimator.SetTrigger(opponentWinTrigger);
                         return new BattleAnimationSelection(true, false, opponentWinTrigger);
                     case GameResult.Draw:
-                        Debug.LogError("[Tyranno] SetTrigger: Draw");
                         SetTriggerIfConfigured(_opponentAnimator, _opponentDrawTrigger);
                         break;
                 }
@@ -2072,15 +2066,21 @@ namespace Managers
 
         private static void SetTriggerIfConfigured(Animator animator, string triggerName)
         {
-            if (animator != null && !string.IsNullOrWhiteSpace(triggerName))
+            if (CanUseAnimator(animator) && !string.IsNullOrWhiteSpace(triggerName))
             {
                 animator.SetTrigger(triggerName);
             }
         }
 
+        private static bool CanUseAnimator(Animator animator)
+        {
+            return animator != null && animator.isActiveAndEnabled &&
+                animator.runtimeAnimatorController != null && animator.isInitialized;
+        }
+
         private int GetCurrentStateHash(Animator animator)
         {
-            if (animator == null)
+            if (!CanUseAnimator(animator))
             {
                 return 0;
             }
@@ -2104,7 +2104,7 @@ namespace Managers
         int previousStateHash,
         CancellationToken cancellationToken)
             {
-                if (animator == null)
+                if (!CanUseAnimator(animator))
                 {
                     return;
                 }
@@ -2116,6 +2116,7 @@ namespace Managers
                 while (elapsed < animationEnterTimeout)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (!CanUseAnimator(animator)) return;
 
                     if (!animator.IsInTransition(AnimationLayerIndex))
                     {
@@ -2148,6 +2149,7 @@ namespace Managers
                 while (elapsed < animationMaxWaitTime)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
+                    if (!CanUseAnimator(animator)) return;
 
                     bool isInTransition =
                         animator.IsInTransition(AnimationLayerIndex);
@@ -2345,40 +2347,13 @@ namespace Managers
 
         private void ResetAllTriggers(Animator animator)
         {
-            animator.ResetTrigger("Rock");
-            animator.ResetTrigger("Paper");
-            animator.ResetTrigger("Scissors");
-
-            // 승리 트리거는 인스펙터 배열을 그대로 따라간다.
-            // 예전엔 "Win","Win2","Win3" 를 하드코딩해서, 배열에 항목을 늘려도
-            // 그 트리거가 리셋되지 않고 다음 라운드까지 남았다.
-            ResetTriggers(animator, _playerWinTriggers);
-            ResetTriggers(animator, _opponentWinTriggers);
-
-            ResetTriggerIfConfigured(animator, _playerLoseTrigger);
-            ResetTriggerIfConfigured(animator, _playerDrawTrigger);
-            ResetTriggerIfConfigured(animator, _opponentLoseTrigger);
-            ResetTriggerIfConfigured(animator, _opponentDrawTrigger);
-
-            animator.ResetTrigger("Lose");
-            animator.ResetTrigger("Draw");
-        }
-
-        private static void ResetTriggers(Animator animator, string[] triggers)
-        {
-            if (triggers == null) return;
-
-            for (int i = 0; i < triggers.Length; i++)
+            if (!CanUseAnimator(animator)) return;
+            // The chicken has no Lose/Draw/Win2-4 parameters. Reset the actual
+            // controller's triggers instead of sending every character's names to it.
+            foreach (AnimatorControllerParameter parameter in animator.parameters)
             {
-                ResetTriggerIfConfigured(animator, triggers[i]);
-            }
-        }
-
-        private static void ResetTriggerIfConfigured(Animator animator, string triggerName)
-        {
-            if (animator != null && !string.IsNullOrWhiteSpace(triggerName))
-            {
-                animator.ResetTrigger(triggerName);
+                if (parameter.type == AnimatorControllerParameterType.Trigger)
+                    animator.ResetTrigger(parameter.nameHash);
             }
         }
 
@@ -2392,14 +2367,15 @@ namespace Managers
                     _playerAnimator.transform.position = _tyrannoOriginalPosition;
                 }
 
-                _playerAnimator.CrossFadeInFixedTime("Idle", _idleBlendDuration, 0);
+                if (CanUseAnimator(_playerAnimator))
+                    _playerAnimator.CrossFadeInFixedTime("Idle", _idleBlendDuration, 0);
             }
 
             if (_opponentAnimator != null)
             {
                 ResetAllTriggers(_opponentAnimator);
-                Debug.LogError("[Tyranno] ResetTriggers + Play Idle");
-                _opponentAnimator.CrossFadeInFixedTime("Idle", _idleBlendDuration, 0);
+                if (CanUseAnimator(_opponentAnimator))
+                    _opponentAnimator.CrossFadeInFixedTime("Idle", _idleBlendDuration, 0);
             }
         }
 
@@ -2459,15 +2435,27 @@ namespace Managers
             if (_matchResultView == null)
                 _matchResultView = gameObject.AddComponent<MatchResultView>();
 
-            // 결과창의 손 표시는 잠금/선택 강조를 제외한 원래 스프라이트를 사용한다.
-            var handSprites = new[]
-            {
-                _rpsRockImage != null ? _rpsRockImage.sprite : null,
-                _rpsPaperImage != null ? _rpsPaperImage.sprite : null,
-                _rpsScissorsImage != null ? _rpsScissorsImage.sprite : null
-            };
+            // A recorded opponent hand is never locked, even when the player's
+            // matching selection button is still locked during the tutorial.
+            var handSprites = GetMatchResultHandSprites();
             await _matchResultView.ShowAsync(_matchRecord, _matchResultBackground, _matchResultFont,
                 handSprites, handSprites, cancellationToken);
+        }
+
+        private Sprite[] GetMatchResultHandSprites()
+        {
+            return new[]
+            {
+                GetMatchResultHandSprite(HandType.Rock, _rpsRockImage),
+                GetMatchResultHandSprite(HandType.Paper, _rpsPaperImage),
+                GetMatchResultHandSprite(HandType.Scissors, _rpsScissorsImage)
+            };
+        }
+
+        private Sprite GetMatchResultHandSprite(HandType hand, Image selectionImage)
+        {
+            Sprite icon = _uiManager != null ? _uiManager.GetPlayerHandSprite(hand) : null;
+            return icon != null ? icon : selectionImage != null ? selectionImage.sprite : null;
         }
 
         #endregion

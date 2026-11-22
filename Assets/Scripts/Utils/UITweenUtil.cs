@@ -1,10 +1,7 @@
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DG.Tweening;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Utils
 {
@@ -18,24 +15,52 @@ namespace Utils
             float fadeTime,
             CancellationToken ct = default)
         {
-            var image = target.GetComponent<Image>();
-
+            ct.ThrowIfCancellationRequested();
+            if (target == null) return;
+            var image = target.GetComponent<UnityEngine.UI.Image>();
             if (image == null) return;
-            
+
             var originalScale = target.localScale;
-            
-            target.gameObject.SetActive(true);
-            target.localScale = fromScale;
-            image.color = new Color(image.color.r, image.color.g, image.color.b, 1f);
+            var originalColor = image.color;
+            using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(
+                ct, target.GetCancellationTokenOnDestroy());
+            var token = lifetime.Token;
+            Tween scaleTween = null;
+            Tween fadeTween = null;
+            try
+            {
+                target.gameObject.SetActive(true);
+                target.localScale = fromScale;
+                image.color = new Color(originalColor.r, originalColor.g, originalColor.b, 1f);
 
-            await target.DOScale(toScale, scaleTime).AsyncWaitForCompletion();
-            await image.DOFade(0f, fadeTime).AsyncWaitForCompletion();
+                scaleTween = target.DOScale(toScale, scaleTime)
+                    .SetRecyclable(false).SetLink(target.gameObject);
+                await UniTask.WaitUntil(
+                    () => target == null || image == null || !scaleTween.IsActive() || scaleTween.IsComplete(),
+                    cancellationToken: token);
+                token.ThrowIfCancellationRequested();
+                if (target == null || image == null) return;
 
-            target.gameObject.SetActive(false);
-
-            target.localScale = originalScale;
-            
-            image.color = new Color(image.color.r, image.color.g, image.color.b, 1f);
+                fadeTween = image.DOFade(0f, fadeTime)
+                    .SetRecyclable(false).SetLink(target.gameObject);
+                await UniTask.WaitUntil(
+                    () => target == null || image == null || !fadeTween.IsActive() || fadeTween.IsComplete(),
+                    cancellationToken: token);
+                token.ThrowIfCancellationRequested();
+                if (target == null || image == null) return;
+            }
+            finally
+            {
+                // Cancellation also stops the underlying tweens, on Unity's player loop.
+                scaleTween?.Kill();
+                fadeTween?.Kill();
+                if (target != null)
+                {
+                    target.gameObject.SetActive(false);
+                    target.localScale = originalScale;
+                }
+                if (image != null) image.color = originalColor;
+            }
         }
     }
 }

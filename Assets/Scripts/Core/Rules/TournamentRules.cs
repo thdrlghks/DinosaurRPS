@@ -22,6 +22,13 @@ namespace Core.Rules
             return hasPlayerWonOnce;
         }
 
+        public static int GetMaxHealthForStage(TournamentStage stage, bool isPlayer)
+        {
+            return stage == TournamentStage.Qualifiers && isPlayer
+                ? 999 // The guided first match keeps the player's health full.
+                : GetRequiredWinsForStage(stage);
+        }
+
         public static bool IsMatchComplete(int playerWins, int opponentWins, TournamentStage stage)
         {
             var requiredWins = GetRequiredWinsForStage(stage);

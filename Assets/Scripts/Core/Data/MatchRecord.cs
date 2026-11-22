@@ -40,6 +40,12 @@ namespace Core.Data
             EndTime = DateTime.Now;
         }
 
+        internal void RestoreTimes(DateTime startTime, DateTime? endTime)
+        {
+            StartTime = startTime;
+            EndTime = endTime;
+        }
+
         // 손 사용 횟수
         public int GetPlayerHandCount(HandType hand)
         {

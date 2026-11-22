@@ -1,4 +1,5 @@
 using Core.Enums;
+using Core.Rules;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -33,6 +34,8 @@ namespace Managers
         [Header("Hand Display")]
         [SerializeField] private Image _playerHandImage;
         [SerializeField] private Image _opponentHandImage;
+        [SerializeField] private TMP_Text _playerHandLabel;
+        [SerializeField] private TMP_Text _opponentHandLabel;
 
         [Header("Hand Sprites")]
         [SerializeField] private Sprite _rockSprite;
@@ -185,24 +188,9 @@ namespace Managers
 
         public void InitializeHealthBars(TournamentStage tournamentStage)
         {
-            switch (tournamentStage)
-            {
-                case TournamentStage.Qualifiers:
-                    SetMaxHealth(1, 1);
-                    break;
-                case TournamentStage.QuarterFinals:
-                    SetMaxHealth(999, 1);
-                    break;
-                case TournamentStage.SemiFinals:
-                    SetMaxHealth(2, 2);
-                    break;
-                case TournamentStage.Finals:
-                    SetMaxHealth(2, 2);
-                    break;
-                case TournamentStage.GrandFinals:
-                    SetMaxHealth(1, 1);
-                    break;
-            }
+            SetMaxHealth(
+                TournamentRules.GetMaxHealthForStage(tournamentStage, true),
+                TournamentRules.GetMaxHealthForStage(tournamentStage, false));
             ResetHealthBars();
         }
 
@@ -391,13 +379,42 @@ namespace Managers
 
         #region Battle Result Display
 
+        /// <summary>Shows the chosen hands in scenes without close-up cameras.</summary>
+        public void ShowHandPreview(HandType playerHand, HandType opponentHand)
+        {
+            StopHandDisplay();
+            HideHandsAndResult();
+            ResetPositionsAndAlpha();
+            SetHandSprites(playerHand, opponentHand);
+            ShowPreviewImage(_playerHandImage);
+            ShowPreviewImage(_opponentHandImage);
+        }
+
+        public void HideHandPreview()
+        {
+            StopHandDisplay();
+            if (_playerHandImage != null) _playerHandImage.gameObject.SetActive(false);
+            if (_opponentHandImage != null) _opponentHandImage.gameObject.SetActive(false);
+        }
+
+        private static void ShowPreviewImage(UnityEngine.UI.Image image)
+        {
+            if (image == null) return;
+            image.color = Color.white;
+            image.gameObject.SetActive(true);
+        }
+
+        private void StopHandDisplay()
+        {
+            if (_handDisplayCoroutine == null) return;
+            StopCoroutine(_handDisplayCoroutine);
+            _handDisplayCoroutine = null;
+        }
+
         public void ShowBattleResult(HandType playerHand, HandType opponentHand, GameResult result)
         {
-            if (_handDisplayCoroutine != null)
-            {
-                StopCoroutine(_handDisplayCoroutine);
-            }
-
+            StopHandDisplay();
+            ResetPositionsAndAlpha();
             _handDisplayCoroutine = StartCoroutine(ShowBattleResultCoroutine(playerHand, opponentHand, result));
         }
 
@@ -498,6 +515,7 @@ namespace Managers
 
             HideHandsAndResult();
             ResetPositionsAndAlpha();
+            _handDisplayCoroutine = null;
         }
 
         /// <summary>
@@ -557,6 +575,8 @@ namespace Managers
 
         private void SetHandSprites(HandType playerHand, HandType opponentHand)
         {
+            if (_playerHandLabel != null) _playerHandLabel.text = "나: " + HandName(playerHand);
+            if (_opponentHandLabel != null) _opponentHandLabel.text = "상대: " + HandName(opponentHand);
             if (_playerHandImage != null)
             {
                 _playerHandImage.sprite = GetPlayerHandSprite(playerHand);
@@ -568,7 +588,19 @@ namespace Managers
             }
         }
 
-        private Sprite GetPlayerHandSprite(HandType handType)
+        private static string HandName(HandType hand)
+        {
+            return hand switch
+            {
+                HandType.Rock => "바위",
+                HandType.Paper => "보",
+                HandType.Scissors => "가위",
+                _ => ""
+            };
+        }
+
+        /// <summary>Canonical hand artwork, independent of selection or unlock UI state.</summary>
+        public Sprite GetPlayerHandSprite(HandType handType)
         {
             return handType switch
             {
@@ -666,7 +698,9 @@ namespace Managers
 
         public void HideResultUI()
         {
+            StopHandDisplay();
             HideHandsAndResult();
+            ResetPositionsAndAlpha();
         }
 
         public void ShowResultUI(GameResult result)

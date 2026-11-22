@@ -8,6 +8,8 @@ public class SceneBgm : MonoBehaviour
 {
     [SerializeField] private AudioClip _bgm;
     [SerializeField] private bool _loop = true;
+    private SFXManager _manager;
+    private AudioClip _playingClip;
 
     private void Start()
     {
@@ -15,7 +17,15 @@ public class SceneBgm : MonoBehaviour
 
         if (SFXManager.Instance != null)
         {
-            SFXManager.Instance.PlayBgm(_bgm, _loop);
+            _manager = SFXManager.Instance;
+            _playingClip = _bgm;
+            _manager.PlayBgm(_playingClip, _loop, this);
         }
+    }
+
+    private void OnDestroy()
+    {
+        // A newly loaded scene may already have claimed the same clip before this is destroyed.
+        if (_manager != null && _playingClip != null) _manager.StopBgm(_playingClip, this);
     }
 }

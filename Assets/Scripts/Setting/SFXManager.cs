@@ -31,6 +31,7 @@ public class SFXManager : SingletonMonoBehaviour<SFXManager>
 
         /// <summary>페이드아웃 중 — 중복 정지와 볼륨 갱신에서 제외된다.</summary>
         public bool Fading;
+        public float FadeGain = 1f;
     }
 
     [Header("SFX Library")]
@@ -48,6 +49,9 @@ public class SFXManager : SingletonMonoBehaviour<SFXManager>
     private readonly List<Voice> _voices = new();
     private Dictionary<SfxId, SfxEntry> _lookup;
     private Coroutine _bgmFade;
+    private AudioClip _requestedBgmClip;
+    private bool _requestedBgmLoop;
+    private UnityEngine.Object _bgmOwner;
 
     private float EffectVolume =>
         SettingsManager.Instance != null && SettingsManager.Instance.settings != null
@@ -151,13 +155,13 @@ public class SFXManager : SingletonMonoBehaviour<SFXManager>
     // HitStop이 timeScale을 0으로 만들어도 페이드가 멈추지 않도록 unscaled 시간을 쓴다.
     private IEnumerator FadeOutVoice(Voice voice, float duration)
     {
-        float startVolume = voice.Source.volume;
         float elapsed = 0f;
 
         while (elapsed < duration && voice.Source != null && voice.Source.isPlaying)
         {
             elapsed += Time.unscaledDeltaTime;
-            voice.Source.volume = Mathf.Lerp(startVolume, 0f, elapsed / duration);
+            voice.FadeGain = Mathf.Clamp01(1f - elapsed / duration);
+            voice.Source.volume = EffectVolume * voice.Scale * voice.FadeGain;
             yield return null;
         }
 
@@ -167,6 +171,7 @@ public class SFXManager : SingletonMonoBehaviour<SFXManager>
     private void ReleaseVoice(Voice voice)
     {
         voice.Fading = false;
+        voice.FadeGain = 1f;
         voice.Id = SfxId.None;
 
         if (voice.Source == null) return;
@@ -188,7 +193,8 @@ public class SFXManager : SingletonMonoBehaviour<SFXManager>
     {
         foreach (var voice in _voices)
         {
-            if (voice.Source != null && !voice.Source.isPlaying) return voice;
+            // A stopped source can still belong to a fade coroutine until its next tick.
+            if (!voice.Fading && voice.Source != null && !voice.Source.isPlaying) return voice;
         }
 
         return CreateVoice();
@@ -212,19 +218,33 @@ public class SFXManager : SingletonMonoBehaviour<SFXManager>
     #region BGM
 
     /// <summary>BGM 교체. 이미 같은 곡이 재생 중이면 아무것도 하지 않는다.</summary>
-    public void PlayBgm(AudioClip clip, bool loop = true)
+    public void PlayBgm(AudioClip clip, bool loop = true, UnityEngine.Object owner = null)
     {
         if (clip == null) return;
 
         EnsureBgmSource();
-        if (_bgmSource.clip == clip && _bgmSource.isPlaying) return;
+        bool sameRequest = _requestedBgmClip == clip && _requestedBgmLoop == loop;
+        // Track the requested clip, because the source still holds the old one during fade-out.
+        _requestedBgmClip = clip;
+        _requestedBgmLoop = loop;
+        _bgmOwner = owner;
+        if (sameRequest && _bgmSource.isPlaying) return;
 
         if (_bgmFade != null) StopCoroutine(_bgmFade);
         _bgmFade = StartCoroutine(CrossfadeBgm(clip, loop));
     }
 
+    /// <summary>씬 종료 시 그 씬이 아직 소유한 BGM만 정지한다.</summary>
+    public void StopBgm(AudioClip clip, UnityEngine.Object owner)
+    {
+        if (_requestedBgmClip != clip || !ReferenceEquals(_bgmOwner, owner)) return;
+        StopBgm();
+    }
+
     public void StopBgm()
     {
+        _requestedBgmClip = null;
+        _bgmOwner = null;
         if (_bgmSource == null) return;
 
         if (_bgmFade != null) StopCoroutine(_bgmFade);
@@ -293,9 +313,8 @@ public class SFXManager : SingletonMonoBehaviour<SFXManager>
     {
         foreach (var voice in _voices)
         {
-            // 페이드아웃 중인 소스를 건드리면 다시 크게 울린다.
-            if (voice.Fading || voice.Source == null) continue;
-            voice.Source.volume = newVolume * voice.Scale;
+            if (voice.Source == null) continue;
+            voice.Source.volume = Mathf.Clamp01(newVolume) * voice.Scale * voice.FadeGain;
         }
     }
 }
