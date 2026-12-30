@@ -44,6 +44,10 @@ namespace Managers
         private VideoPlayer.ErrorEventHandler _errorHandler;
         private VideoPlayer.TimeEventHandler _resyncHandler;
         private VideoRecoveryView _recovery;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private bool _debugSkipRequested, _debugAutoSkipHandled;
+        private float _debugSpeed = -1f;
+#endif
 
         public bool IsPlaybackComplete => _state == PlaybackState.Completed;
         public bool HasPlaybackFailed => _state == PlaybackState.Failed;
@@ -63,6 +67,15 @@ namespace Managers
         private void Start()
         {
             _started = true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // New scenes can start before the previous async load has released its lock.
+            // Queue the skip without starting the decoder on the way through.
+            if (_debugSkipRequested || global::DinoDebugKeys.AutoSkipThisVideo)
+            {
+                DebugSkipVideo();
+                return;
+            }
+#endif
             BeginPlayback();
         }
 
@@ -70,6 +83,11 @@ namespace Managers
         {
             GamePause.Changed -= OnPauseChanged;
             _restartOnEnable = _state == PlaybackState.Preparing || _state == PlaybackState.Playing;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            // If a skip was interrupted before the scene change, restart cleanly on re-enable.
+            _restartOnEnable |= _state == PlaybackState.Idle && (_debugSkipRequested || _clickAccepted) && !_hasTransitioned;
+            _debugSkipRequested = _debugAutoSkipHandled = false;
+#endif
             CancelTransition();
             StopAttempt();
             if (_nextButton != null) _nextButton.interactable = false;
@@ -201,6 +219,10 @@ namespace Managers
             _state = PlaybackState.Playing;
             _stallElapsed = 0f;
             _lastObservedFrame = -1;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _debugSpeed = -1f;
+            ApplyDebugSpeed();
+#endif
             _resumeVideo = GamePause.IsPaused;
             if (!_resumeVideo) PlayPreparedVideo();
         }
@@ -236,6 +258,25 @@ namespace Managers
 
         private void Update()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!global::DinoDebugKeys.AutoSkipThisVideo) _debugAutoSkipHandled = false;
+            else if (!_debugAutoSkipHandled) DebugSkipVideo();
+            if (_debugSkipRequested && !_clickAccepted && !_hasTransitioned)
+            {
+                // Wait out an incoming scene load. Never enqueue a second transition.
+                if (GamePause.IsPaused || SceneController.Instance.IsLoading()) return;
+                _debugSkipRequested = false;
+                _debugAutoSkipHandled = true;
+                _awaitingInputRelease = true;
+                _state = PlaybackState.Idle;
+                StopAttempt();
+                if (_recovery != null) _recovery.Hide();
+                if (_skipButton != null) _skipButton.gameObject.SetActive(false);
+                RequestTransition(_nextSceneName, false);
+                return;
+            }
+            if (_state == PlaybackState.Playing) ApplyDebugSpeed();
+#endif
             if (_awaitingInputRelease && !GamePause.BlocksGameplayInput && RecoveryInputsReleased())
                 _awaitingInputRelease = false;
             UpdateInteraction();
@@ -243,12 +284,47 @@ namespace Managers
             if (!CanAcceptInput()) return;
             if (HasPlaybackFailed)
             {
+#if !(UNITY_EDITOR || DEVELOPMENT_BUILD)
                 if (Input.GetKeyDown(KeyCode.R)) RetryVideo();
-                else if (Input.GetKeyDown(KeyCode.M)) ReturnToMainMenu();
+                else
+#endif
+                if (Input.GetKeyDown(KeyCode.M)) ReturnToMainMenu();
                 else if (AdvancePressed()) ContinueAfterError();
             }
             else if (_handleCompletionKeyboard && IsPlaybackComplete && AdvancePressed()) SkipVideo();
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // DinoDebugKeys owns key-down events, including R to reload this video.
+        internal void DebugSkipVideo()
+        {
+            if (!isActiveAndEnabled || _clickAccepted || _hasTransitioned) return;
+            _awaitingInputRelease = true;
+            _debugSkipRequested = true;
+        }
+
+        internal void DebugStepVideo()
+        {
+            if (!GamePause.IsPaused || !isActiveAndEnabled || _debugSkipRequested ||
+                _state != PlaybackState.Playing || _hasTransitioned || _clickAccepted ||
+                _videoPlayer == null || !_videoPlayer.isPrepared || !_videoPlayer.canStep) return;
+            if (_videoPlayer.isPlaying) _videoPlayer.Pause();
+            _resumeVideo = true;
+            _videoPlayer.StepForward();
+        }
+
+        private void ApplyDebugSpeed()
+        {
+            if (_videoPlayer == null || !_videoPlayer.isPrepared || !_videoPlayer.canSetPlaybackSpeed) return;
+            // GameTime follows the global debug scale already. The project's movies
+            // use an unscaled clock, so only those need an explicit multiplier.
+            float speed = _videoPlayer.timeUpdateMode == VideoTimeUpdateMode.GameTime
+                ? 1f : Mathf.Clamp(global::DinoDebugKeys.Speed, .1f, 8f);
+            if (Mathf.Approximately(_debugSpeed, speed)) return;
+            _debugSpeed = speed;
+            _videoPlayer.playbackSpeed = speed;
+        }
+#endif
 
         private void UpdateWatchdog()
         {
@@ -334,7 +410,11 @@ namespace Managers
         private IEnumerator TransitionAfterClick(string scene)
         {
             // Preserve the existing half-second clicked artwork and final frame.
-            yield return new WaitForSecondsRealtime(NextSceneDelay);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_state == PlaybackState.Idle) yield return null; // Debug skip has no clicked artwork.
+            else
+#endif
+                yield return new WaitForSecondsRealtime(NextSceneDelay);
             while (GamePause.BlocksGameplayInput) yield return null;
             _transitionRoutine = null;
             if (_hasTransitioned || !isActiveAndEnabled) yield break;

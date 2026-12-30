@@ -24,6 +24,50 @@ public class MainMenuIntro : MonoBehaviour
     private Tween _meteorTween;
     private GameObject _meteor, _explosion;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    private bool _debugResume;
+    private void OnEnable() => GamePause.Changed += DebugPause;
+
+    private void DebugPause(bool pause)
+    {
+        if (videoPlayer == null) return;
+        if (pause)
+        {
+            _debugResume = videoPlayer.isPlaying;
+            if (_debugResume) videoPlayer.Pause();
+        }
+        else if (_debugResume)
+        {
+            _debugResume = false;
+            videoPlayer.Play();
+        }
+    }
+
+    internal void DebugStepVideo()
+    {
+        if (videoPlayer != null && videoPlayer.isPrepared && videoPlayer.canStep)
+            videoPlayer.StepForward();
+    }
+
+    internal void DebugSkipIntro()
+    {
+        if (_introCancellation == null || _introCancellation.IsCancellationRequested) return;
+        _introCancellation.Cancel();
+        CleanupEffects();
+        ShowMenu();
+    }
+
+    private void Update()
+    {
+        if (DinoDebugKeys.AutoSkipThisVideo) DebugSkipIntro();
+        if (videoPlayer == null || !videoPlayer.isPrepared) return;
+        if (GamePause.IsPaused && videoPlayer.isPlaying) DebugPause(true);
+        if (videoPlayer.canSetPlaybackSpeed && videoPlayer.timeUpdateMode != VideoTimeUpdateMode.GameTime &&
+            !Mathf.Approximately(videoPlayer.playbackSpeed, DinoDebugKeys.Speed))
+            videoPlayer.playbackSpeed = DinoDebugKeys.Speed;
+    }
+#endif
+
     private void Start()
     {
         if (uiCanvas != null) uiCanvas.SetActive(false);
@@ -136,6 +180,9 @@ public class MainMenuIntro : MonoBehaviour
 
     private void OnDisable()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        GamePause.Changed -= DebugPause;
+#endif
         _introCancellation?.Cancel();
         UnsubscribeVideo();
         CleanupEffects();

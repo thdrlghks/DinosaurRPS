@@ -15,6 +15,10 @@ public class CameraManager : MonoBehaviour
         public string triggerName;
         public CinemachineCamera camera;
         public bool moveAlongSpline = true;
+        [Range(-65f, 65f)] public float orbitDegrees;
+        [System.NonSerialized] public Vector3 startingPosition;
+        [System.NonSerialized] public Quaternion startingRotation;
+        [System.NonSerialized] public bool hasStartPose;
         [Min(0.05f)] public float moveDuration = 1.2f;
     }
 
@@ -243,79 +247,125 @@ public class CameraManager : MonoBehaviour
         splineDolly.CameraPosition = 1f;
     }
 
-    public async UniTask PlayWinSplineCamera(
-        string triggerName,
-        float animationDuration,
-        CancellationToken cancellationToken)
+    // The animation supplies the clock. No detached camera task can outlive a round.
+    public readonly struct VictoryShot
     {
-        // Trigger에 맞는 카메라 Binding 찾기
-        AnimationCameraBinding binding =
-            FindBindingForTrigger(
-                playerWinAnimationCameras,
-                triggerName);
+        private readonly CinemachineSplineDolly _dolly;
+        private readonly AnimationCameraBinding _binding;
+        private readonly Vector3 _focus;
+        private readonly Camera _live;
+        private readonly Vector3 _liveOffset;
+        private readonly float _turn, _distance, _height;
+        private readonly float _start, _end, _speed;
 
-        // 못 찾으면 기본 승리 카메라
-        if (binding == null || binding.camera == null)
+        internal VictoryShot(AnimationCameraBinding binding, CinemachineSplineDolly dolly,
+            Vector3 focus, float start, float end, float speed)
         {
-            SwitchCamera(playerWinCam);
-            return;
+            this = default;
+            _binding = binding;
+            _dolly = dolly;
+            _focus = focus;
+            _start = start;
+            _end = end;
+            _speed = speed;
         }
 
-        // 해당 승리 카메라 활성화
-        SwitchCamera(binding.camera);
-
-        // A fixed victory shot intentionally has no spline dolly.
-        if (!binding.moveAlongSpline) return;
-
-        // 해당 카메라의 Spline Dolly 가져오기
-        CinemachineSplineDolly splineDolly =
-            binding.camera.GetComponent<CinemachineSplineDolly>();
-
-        if (splineDolly == null)
+        // The lava stage uses a regular Camera. Start exactly where the rise ended,
+        // use the same animation clock as the dollies and never move its parent.
+        public static VictoryShot FromLiveCamera(Camera camera, string trigger, Vector3 focus)
         {
-            Debug.LogWarning(
-                $"[PlayWinSplineCamera] " +
-                $"{binding.camera.name}에 CinemachineSplineDolly가 없습니다.");
-
-            return;
-        }
-
-        // Spline 시작점으로 초기화
-        splineDolly.CameraPosition = 0f;
-
-        if (binding.moveAlongSpline)
-        {
-            float elapsed = 0f;
-
-            while (elapsed < animationDuration)
+            if (camera == null) return default;
+            return trigger switch
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                float t = Mathf.Clamp01(elapsed / animationDuration);
-
-                float speedMultiplier = 1f;
-
-                if (triggerName == "Win")
-                {
-                    if (t >= _winSplineSlowdownStart &&
-                        t <= _winSplineSlowdownEnd)
-                    {
-                        speedMultiplier = _winSplineSlowSpeed;
-                    }
-                }
-
-                splineDolly.CameraPosition = t;
-
-                elapsed += Time.deltaTime * speedMultiplier;
-
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken
-                );
-            }
-
-            splineDolly.CameraPosition = 1f;
+                "Win" => new VictoryShot(camera, focus, 48f, 7.3f, 0.65f),
+                "Win2" => new VictoryShot(camera, focus, -42f, 7.6f, 1.05f),
+                "Win3" => new VictoryShot(camera, focus, -58f, 7.5f, 3.2f),
+                _ => default
+            };
         }
+
+        private VictoryShot(Camera camera, Vector3 focus, float turn, float distance, float height)
+        {
+            this = default;
+            _live = camera;
+            _focus = focus;
+            _liveOffset = camera.transform.position - focus;
+            _turn = turn;
+            _distance = distance;
+            _height = height;
+        }
+
+        public void Sample(float progress)
+        {
+            if (_live != null)
+            {
+                float t = Mathf.SmoothStep(0f, 1f, progress);
+                Vector3 flat = Vector3.ProjectOnPlane(_liveOffset, Vector3.up);
+                if (flat.sqrMagnitude < 0.0001f) return;
+                Vector3 offset = Quaternion.AngleAxis(_turn * t, Vector3.up) *
+                    flat.normalized * Mathf.Lerp(flat.magnitude, _distance, t)
+                    + Vector3.up * Mathf.Lerp(_liveOffset.y, _height, t);
+                _live.transform.SetPositionAndRotation(_focus + offset, Quaternion.LookRotation(-offset));
+                return;
+            }
+            if (_binding == null || _binding.camera == null) return;
+            if (_dolly != null)
+            {
+                _dolly.CameraPosition = MapWinProgress(progress, _start, _end, _speed);
+            }
+            else if (!_binding.moveAlongSpline && _binding.orbitDegrees != 0f)
+            {
+                var turn = Quaternion.AngleAxis(
+                    _binding.orbitDegrees * Mathf.SmoothStep(0f, 1f, progress), Vector3.up);
+                _binding.camera.transform.SetPositionAndRotation(
+                    _focus + turn * (_binding.startingPosition - _focus),
+                    turn * _binding.startingRotation);
+            }
+        }
+    }
+
+    // Stretch the slow segment, then normalize the whole path to the available time.
+    internal static float MapWinProgress(float progress, float start, float end, float speed)
+    {
+        progress = Mathf.Clamp01(progress);
+        start = Mathf.Clamp01(start);
+        end = Mathf.Clamp01(end);
+        speed = Mathf.Clamp(speed, 0.01f, 1f);
+        if (end <= start || speed >= 1f || progress == 0f || progress == 1f) return progress;
+        float span = (end - start) / speed;
+        float time = progress * (1f + span - (end - start));
+        if (time <= start) return time;
+        if (time < start + span) return start + (time - start) * speed;
+        return Mathf.Clamp01(end + (time - start - span));
+    }
+
+    public VictoryShot BeginWinShot(string triggerName, Vector3 focus)
+    {
+        var binding = FindBindingForTrigger(playerWinAnimationCameras, triggerName);
+        if (binding == null)
+        {
+            SwitchCamera(playerWinCam != null ? playerWinCam : idleCam);
+            RestoreCinemachine();
+            return default;
+        }
+
+        var dolly = binding.moveAlongSpline
+            ? binding.camera.GetComponent<CinemachineSplineDolly>() : null;
+        if (binding.moveAlongSpline && dolly == null)
+            Debug.LogWarning($"Missing spline dolly on {binding.camera.name}. Using a fixed shot.", this);
+        if (!binding.hasStartPose)
+        {
+            binding.startingPosition = binding.camera.transform.position;
+            binding.startingRotation = binding.camera.transform.rotation;
+            binding.hasStartPose = true;
+        }
+
+        var shot = new VictoryShot(binding, dolly, focus, _winSplineSlowdownStart,
+            _winSplineSlowdownEnd, triggerName == "Win" ? _winSplineSlowSpeed : 1f);
+        shot.Sample(0f);
+        SwitchCamera(binding.camera);
+        RestoreCinemachine();
+        return shot;
     }
 
     private static AnimationCameraBinding FindBindingForTrigger(
@@ -438,7 +488,7 @@ public class CameraManager : MonoBehaviour
 
     private bool _isMovingToResult = false;
 
-    public async Task MoveToResultPosition()
+    public async UniTask MoveToResultPosition(CancellationToken cancellationToken = default)
     {
         if (_isMovingToResult) return;
         _isMovingToResult = true;
@@ -447,6 +497,7 @@ public class CameraManager : MonoBehaviour
         {
             if (_mainCamera == null) _mainCamera = Camera.main;
 
+            if (_mainCamera == null) return;
             var brain = _mainCamera.GetComponent<CinemachineBrain>();
             if (brain != null) brain.enabled = false;
 
@@ -463,7 +514,8 @@ public class CameraManager : MonoBehaviour
                 _mainCamera.transform.position = Vector3.Lerp(startPos, resultCamPosition, t);
                 _mainCamera.transform.rotation = Quaternion.Slerp(startRot, targetRot, t);
 
-                await Task.Yield();
+                await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
+                if (_mainCamera == null) return;
             }
 
             _mainCamera.transform.position = resultCamPosition;
@@ -478,6 +530,7 @@ public class CameraManager : MonoBehaviour
     public void RestoreCinemachine()
     {
         if (_mainCamera == null) _mainCamera = Camera.main;
+        if (_mainCamera == null) return;
         var brain = _mainCamera.GetComponent<Unity.Cinemachine.CinemachineBrain>();
         if (brain != null) brain.enabled = true;
     }

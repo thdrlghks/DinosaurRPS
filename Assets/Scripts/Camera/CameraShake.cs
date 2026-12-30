@@ -66,6 +66,13 @@ public class CameraShake : MonoBehaviour
 
         while (elapsed < _impactDuration)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (GamePause.IsPaused && Time.deltaTime <= 0f)
+            {
+                yield return null;
+                continue;
+            }
+#endif
             elapsed += Time.unscaledDeltaTime; // HitStop 중에도 동작
             float t = elapsed / _impactDuration;
             float dampingCurve = 1f - t; // 점점 감소

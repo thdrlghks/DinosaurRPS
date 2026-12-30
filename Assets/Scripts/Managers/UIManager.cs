@@ -222,6 +222,23 @@ namespace Managers
                 _opponentHealthTrail.fillAmount = 1f;
         }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void DebugSetHealthInstant(int playerHealth, int opponentHealth)
+        {
+            // Restore the previous score without simulating a fresh hit or playing its sound.
+            _currentPlayerHealth = playerHealth;
+            _currentOpponentHealth = opponentHealth;
+            UpdateHealthBars(playerHealth, opponentHealth);
+            _trailPlayerFill = _targetPlayerFill;
+            _trailOpponentFill = _targetOpponentFill;
+            _trailPlayerTimer = _trailOpponentTimer = 0f;
+            if (_playerHealthBar != null) _playerHealthBar.fillAmount = _targetPlayerFill;
+            if (_opponentHealthBar != null) _opponentHealthBar.fillAmount = _targetOpponentFill;
+            if (_playerHealthTrail != null) _playerHealthTrail.fillAmount = _targetPlayerFill;
+            if (_opponentHealthTrail != null) _opponentHealthTrail.fillAmount = _targetOpponentFill;
+        }
+#endif
+
         public void UpdateHealthBars(int playerHealth, int opponentHealth)
         {
             bool playerTookDamage = playerHealth < _currentPlayerHealth;

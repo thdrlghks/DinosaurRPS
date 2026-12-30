@@ -114,6 +114,22 @@ namespace Managers
         public void MarkVictoryMotion() => Moment = TutorialMoment.VictoryMotion;
         public void MarkChickenDefeat() => Moment = TutorialMoment.ChickenDefeat;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        internal void DebugRestorePaper()
+        {
+            _paper.sprite = _unlockedPaper;
+            PaperUnlocked = true;
+            _paper.gameObject.SetActive(true);
+            Moment = TutorialMoment.Complete;
+        }
+
+        internal void DebugEndCountdown()
+        {
+            _number.gameObject.SetActive(false);
+            CountdownNumber = 0;
+        }
+#endif
+
         public async UniTask UnlockPaper(CancellationToken token)
         {
             Moment = TutorialMoment.LockedReward;

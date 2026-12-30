@@ -16,6 +16,17 @@ public static class GamePause
     public static bool BlocksGameplayInput => IsPaused || Time.frameCount <= _resumeFrame + 1;
     public static event Action<bool> Changed;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal static bool DebugCanStep(UnityEngine.Object owner) =>
+        Owners.Count == 1 && Owners.Contains(owner) && !_hitStopScale.HasValue;
+
+    internal static void DebugSetRate(float rate)
+    {
+        _unpausedTimeScale = rate;
+        ApplyTimeScale();
+    }
+#endif
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void Reset()
     {

@@ -15,6 +15,20 @@ namespace Core.Data
         public IReadOnlyList<MatchRecord> MatchHistory => _matchHistory;
         public MatchRecord CurrentMatch => _currentMatch;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // A retry can be abandoned. Keep the completed result until its replacement finishes.
+        internal MatchRecord DebugRetryOriginal { get; private set; }
+
+        internal void DebugRestoreRounds(MatchRecord source, int count, MatchRecord previouslySaved)
+        {
+            DebugRetryOriginal = source.IsCompleted ? source : previouslySaved;
+            _currentMatch.RestoreTimes(source.StartTime, null);
+            // RoundRecord is immutable. Keep the original round numbers, hands and timestamps.
+            for (int i = 0; i < count; ++i)
+                _currentMatch.Rounds.Add(source.Rounds[i]);
+        }
+#endif
+
         protected override void OnAwake()
         {
             LoadFromPlayerPrefs();
@@ -24,6 +38,9 @@ namespace Core.Data
 
         public void StartNewMatch(TournamentStage stage)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DebugRetryOriginal = null;
+#endif
             _currentMatch = new MatchRecord(stage);
             Debug.Log($"[BattleHistory] 새 매치 시작: {stage}");
         }
@@ -46,6 +63,12 @@ namespace Core.Data
             if (_currentMatch == null) return;
 
             _currentMatch.Complete(finalResult);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (DebugRetryOriginal != null && _matchHistory.Count > 0 &&
+                ReferenceEquals(_matchHistory[_matchHistory.Count - 1], DebugRetryOriginal))
+                _matchHistory.RemoveAt(_matchHistory.Count - 1);
+            DebugRetryOriginal = null;
+#endif
             _matchHistory.Add(_currentMatch);
 
             Debug.Log($"[BattleHistory] 매치 완료: {_currentMatch.Stage} - {finalResult}");

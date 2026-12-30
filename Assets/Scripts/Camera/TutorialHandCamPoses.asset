@@ -29,16 +29,16 @@ MonoBehaviour:
     fieldOfView: 10.350000
   chickenRock:
     configured: 1
-    position: {x: -4.632000, y: 1.392022, z: -1.578983}
+    position: {x: -3.669512, y: 1.094874, z: -1.827525}
     eulerAngles: {x: 0, y: 90, z: 0}
     fieldOfView: 11.400294
   chickenPaper:
     configured: 1
-    position: {x: -4.632000, y: 1.410292, z: -1.509369}
+    position: {x: -3.669512, y: 1.106847, z: -1.781907}
     eulerAngles: {x: 0, y: 90, z: 0}
     fieldOfView: 14.775108
   chickenScissors:
     configured: 1
-    position: {x: -4.632000, y: 1.392022, z: -1.509369}
+    position: {x: -3.669512, y: 1.094874, z: -1.781907}
     eulerAngles: {x: 0, y: 90, z: 0}
     fieldOfView: 14.194726

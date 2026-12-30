@@ -3493,14 +3493,17 @@ MonoBehaviour:
   - triggerName: Win
     camera: {fileID: 629424599}
     moveAlongSpline: 0
+    orbitDegrees: 34
     moveDuration: 1.2
   - triggerName: Win2
     camera: {fileID: 1944277015}
     moveAlongSpline: 0
+    orbitDegrees: -23
     moveDuration: 1.2
   - triggerName: Win3
     camera: {fileID: 903940192}
     moveAlongSpline: 0
+    orbitDegrees: -46
     moveDuration: 1.2
   - triggerName: Win4
     camera: {fileID: 1533798771}
@@ -6157,13 +6160,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 629424597}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.11672488, y: 0.5957243, z: -0.08804574, w: 0.7897695}
-  m_LocalPosition: {x: -8.8098, y: 3.9510365, z: 0.46000004}
+  m_LocalRotation: {x: 0.0464826, y: 0.5830488, z: -0.0334416, w: 0.8104166}
+  m_LocalPosition: {x: -10.4598, y: 4.8010364, z: -0.44}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 922444}
-  m_LocalEulerAnglesHint: {x: 0, y: 30.29, z: 0}
+  m_LocalEulerAnglesHint: {x: 6.5653642, y: 71.4657518, z: 0}
 --- !u!114 &629424599
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10406,13 +10409,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 903940190}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.11672488, y: 0.5957243, z: -0.08804574, w: 0.7897695}
-  m_LocalPosition: {x: -8.8098, y: 3.9510365, z: 0.46000004}
+  m_LocalRotation: {x: 0.0888988, y: 0.8460404, z: -0.1492215, w: 0.5040294}
+  m_LocalPosition: {x: -9.6598, y: 7.0010364, z: 6.71}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 922444}
-  m_LocalEulerAnglesHint: {x: 0, y: 30.29, z: 0}
+  m_LocalEulerAnglesHint: {x: 20.005479, y: 118.4311708, z: 0}
 --- !u!114 &903940192
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -10437,7 +10440,7 @@ MonoBehaviour:
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 1
   Lens:
-    FieldOfView: 48
+    FieldOfView: 53
     OrthographicSize: 5
     NearClipPlane: 0.3
     FarClipPlane: 500
@@ -20048,13 +20051,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1944277013}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.11672488, y: 0.5957243, z: -0.08804574, w: 0.7897695}
-  m_LocalPosition: {x: -8.8098, y: 3.9510365, z: 0.46000004}
+  m_LocalRotation: {x: 0.0069951, y: 0.7755864, z: -0.008596, w: 0.6311441}
+  m_LocalPosition: {x: -9.7598, y: 3.9310364, z: 4.11}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 922444}
-  m_LocalEulerAnglesHint: {x: 0, y: 30.29, z: 0}
+  m_LocalEulerAnglesHint: {x: 1.269986, y: 101.725112, z: 0}
 --- !u!114 &1944277015
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -20079,7 +20082,7 @@ MonoBehaviour:
     LookAtTarget: {fileID: 0}
     CustomLookAtTarget: 1
   Lens:
-    FieldOfView: 48
+    FieldOfView: 54
     OrthographicSize: 5
     NearClipPlane: 0.3
     FarClipPlane: 500
@@ -20776,7 +20779,6 @@ MonoBehaviour:
   - Win
   - Win2
   - Win3
-  - Win4
   _opponentWinTriggers:
   - Win
   _playerLoseTrigger: Lose

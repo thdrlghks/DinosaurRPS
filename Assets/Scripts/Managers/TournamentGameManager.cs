@@ -17,7 +17,7 @@ using Utils;
 
 namespace Managers
 {
-    public class TournamentGameManager : MonoBehaviour
+    public partial class TournamentGameManager : MonoBehaviour
     {
         #region Variables
 
@@ -48,8 +48,8 @@ namespace Managers
         private Animator _playerAnimator;
 
         [SerializeField] private Animator _opponentAnimator;
-        [Tooltip("승리 애니메이션 트리거 목록. 이 중 하나가 균등 확률로 뽑힌다 (4개면 각 25%). Player Win Animation Cameras 의 트리거 이름과 짝을 맞춰야 카메라가 따라간다.")]
-        [SerializeField] private string[] _playerWinTriggers = { "Win", "Win2", "Win3", "Win4" };
+        [Tooltip("승리할 때마다 같은 이름의 모션과 카메라를 한 쌍으로 추첨합니다.")]
+        [SerializeField] private string[] _playerWinTriggers = { "Win", "Win2", "Win3" };
         [SerializeField] private string[] _opponentWinTriggers = { "Win" };
         [SerializeField] private string _playerLoseTrigger = "Lose";
         [SerializeField] private string _playerDrawTrigger = "Draw";
@@ -207,6 +207,10 @@ namespace Managers
         private void Awake()
         {
             _tutorial = GetComponent<TutorialDirector>();
+            // Also protect previously serialized scenes until Win4 has been re-baked.
+            if (_playerWinTriggers != null)
+                _playerWinTriggers = Array.FindAll(_playerWinTriggers, name =>
+                    !string.IsNullOrWhiteSpace(name) && name != "Win4");
             if (_sfxManager == null)
             {
                 _sfxManager = FindFirstObjectByType<SFXManager>();
@@ -263,10 +267,9 @@ namespace Managers
 
         #region Camera helpers (CameraManager가 없는 씬에서도 라운드가 진행되도록 전부 null 가드)
 
-        private async UniTask MoveCameraToResultAsync()
+        private UniTask MoveCameraToResultAsync(CancellationToken token)
         {
-            if (_camController == null) return;
-            await _camController.MoveToResultPosition();
+            return _camController == null ? UniTask.CompletedTask : _camController.MoveToResultPosition(token);
         }
 
         private void SwitchToIdleCamera()
@@ -331,173 +334,26 @@ namespace Managers
 
         private void Start()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (DebugResumeRound()) return;
+            if (DinoDebugKeys.EnterBattleDirectly(gameObject.scene))
+            {
+                DebugEnterBattle();
+                return;
+            }
+#endif
             TournamentIntro().Forget();
         }
 
+        // The inspector preview uses the same state and camera clock as a real victory.
         private async UniTaskVoid TestTyrannoWinDance()
         {
-            var cancellationToken = this.GetCancellationTokenOnDestroy();
-
+            if (_roundInProgress || !CanUseAnimator(_playerAnimator)) return;
+            var token = this.GetCancellationTokenOnDestroy();
             _canInput = false;
-
-            // 테스트를 반복할 때 닭의 Animator가 정지된 상태로 남지 않도록 초기화
-            if (_opponentAnimator != null)
-            {
-                _opponentAnimator.speed = 1f;
-            }
-
-            // 1. 전투 UI를 숨기고 시네마틱 상태로 진입
             HideBattleUIForCinematic();
             SetHandCamerasEnabled(false);
-
-            // 애니메이션 종료 감지를 위해 현재 상태를 미리 저장
-            int playerStateHashBeforeBattle =
-                GetCurrentStateHash(_playerAnimator);
-
-            int opponentStateHashBeforeBattle =
-                GetCurrentStateHash(_opponentAnimator);
-
-            // 2. 실전처럼 티라노와 카메라를 기둥 위로 상승시킴
-            await RaiseTyrannoWithCamera(cancellationToken);
-
-            // 4. 지정한 티라노 승리 모션 재생
-            if (_tutorial != null)
-            {
-                _tutorial.MarkVictoryMotion();
-            }
-
-            PlayBattleAnimations(GameResult.Win, _testWinTrigger);
-
-            // 실제 승리 애니메이션 State 진입 대기
-            int enteredStateHash = 0;
-
-            while (enteredStateHash == 0)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                if (!_playerAnimator.IsInTransition(AnimationLayerIndex))
-                {
-                    AnimatorStateInfo stateInfo =
-                        _playerAnimator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
-
-                    if (stateInfo.fullPathHash != playerStateHashBeforeBattle)
-                    {
-                        enteredStateHash = stateInfo.fullPathHash;
-                    }
-                }
-
-                if (enteredStateHash == 0)
-                {
-                    await UniTask.Yield(PlayerLoopTiming.Update, cancellationToken);
-                }
-            }
-
-            // 실제 승리 애니메이션 길이 가져오기
-            AnimatorStateInfo victoryStateInfo =
-                _playerAnimator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
-
-            // 실제 재생 중인 Animation Clip 가져오기
-            AnimatorClipInfo[] clips =
-                _playerAnimator.GetCurrentAnimatorClipInfo(AnimationLayerIndex);
-
-            if (clips.Length > 0)
-            {
-                AnimatorClipInfo clipInfo = clips[0];
-
-                // 실제 애니메이션 재생 속도 계산
-                float playbackSpeed =
-                    _playerAnimator.speed *
-                    victoryStateInfo.speed *
-                    victoryStateInfo.speedMultiplier;
-
-                // 애니메이션의 남은 진행 비율
-                float remainingProgress =
-                    Mathf.Clamp01(1f - victoryStateInfo.normalizedTime);
-
-                // 실제 클립 길이를 기준으로 남은 시간 계산
-                float actualRemainingDuration =
-                    clipInfo.clip.length *
-                    remainingProgress /
-                    Mathf.Max(0.01f, Mathf.Abs(playbackSpeed));
-
-                Debug.Log(
-                    $"[Win Dance Test] " +
-                    $"Clip: {clipInfo.clip.name}, " +
-                    $"Clip Length: {clipInfo.clip.length:F2}s, " +
-                    $"State Length: {victoryStateInfo.length:F2}s, " +
-                    $"Playback Speed: {playbackSpeed:F2}, " +
-                    $"Normalized Time: {victoryStateInfo.normalizedTime:F2}, " +
-                    $"Remaining Duration: {actualRemainingDuration:F2}s"
-                );
-
-                // Spline 카메라 실행
-                if (_camController != null)
-                {
-                    _camController.RestoreCinemachine();
-
-                    _camController.PlayWinSplineCamera(
-                        _testWinTrigger,
-                        actualRemainingDuration,
-                        cancellationToken
-                    ).Forget();
-                }
-            }
-            else
-            {
-                Debug.LogWarning(
-                    "[Win Dance Test] 재생 중인 Animation Clip을 찾지 못했습니다."
-                );
-            }
-            // 5. 승리 모션이 끝날 때까지 대기
-            await WaitForBattleAnimationsToFinish(
-                playerStateHashBeforeBattle,
-                opponentStateHashBeforeBattle,
-                cancellationToken
-            );
-
-            StopResultSfx();
-
-            // 6. 닭의 원래 위치와 회전 저장
-            if (_opponentAnimator == null)
-            {
-                Debug.LogWarning(
-                    "[Win Dance Test] Opponent Animator가 연결되지 않았습니다."
-                );
-                return;
-            }
-
-            if (_tutorial != null)
-            {
-                _tutorial.MarkChickenDefeat();
-            }
-
-            Transform chicken = _opponentAnimator.transform;
-
-            Vector3 defaultPosition = chicken.localPosition;
-            Quaternion defaultRotation = chicken.localRotation;
-
-            // 7. 실전처럼 카메라를 닭 정면 시점으로 이동
-            await MoveCameraToChickenFront(cancellationToken);
-
-            // 8. 정면 카메라에서 닭이 위로 날아오르는 장면 재생
-            await PlayChickenDefeatHalfway(cancellationToken);
-
-            // 9. 실전처럼 사이드 카메라로 전환
-            SwitchToSideCamera();
-
-            // 닭을 원래 위치로 되돌린 후 최종 날아가는 연출 진행
-            chicken.localPosition = defaultPosition;
-            chicken.localRotation = defaultRotation;
-
-            // 10. 닭이 다시 상승한 뒤 뒤쪽으로 날아가는 장면 재생
-            await PlayChickenFinalDefeat(cancellationToken);
-
-            // 11. 실전과 동일하게 닭의 마지막 포즈 유지
-            _opponentAnimator.speed = 0f;
-
-            Debug.Log(
-                "[Win Dance Test] 티라노 승리 및 닭 패배 연출 완료"
-            );
+            await PresentBattle(GameResult.Win, _testWinTrigger, false, true, token);
         }
 
         #region TournamentIntro
@@ -669,6 +525,9 @@ namespace Managers
 
         private void HandleInput()
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (GamePause.IsPaused) return;
+#endif
             if (Input.GetKeyDown(KeyCode.Q))
                 SelectHandFromKey(KeyCode.Q);
             else if (Input.GetKeyDown(KeyCode.W))
@@ -710,13 +569,13 @@ namespace Managers
 
         private void ShowSealedWarning(string message)
         {
+            PlaySfx(SfxId.HandSealed);
             if (_sealedWarningText == null) return;
 
             _warningCts?.Cancel();
             _warningCts?.Dispose();
             _warningCts = CancellationTokenSource.CreateLinkedTokenSource(this.GetCancellationTokenOnDestroy());
 
-            PlaySfx(SfxId.HandSealed);
             _sealedWarningText.text = message;
             _sealedWarningText.gameObject.SetActive(true);
             HideSealedWarningAfterDelay(_warningCts.Token).Forget();
@@ -742,6 +601,9 @@ namespace Managers
         private async UniTaskVoid StartRound()
         {
             if (_roundInProgress) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            DebugCaptureRound();
+#endif
 
             _roundInProgress = true;
             var cancellationToken = this.GetCancellationTokenOnDestroy();
@@ -760,6 +622,14 @@ namespace Managers
 
         private async UniTask StartCountdownAndBattle(CancellationToken cancellationToken)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var lifetime = cancellationToken;
+            using var countdown = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
+            _debugSkip = countdown;
+            if (_debugSkipCountdown) countdown.Cancel();
+            _debugSkipCountdown = false;
+            cancellationToken = countdown.Token;
+#endif
             _selectedHand = null;
             ShowRPSSelectUI();
             _canInput = true;
@@ -788,6 +658,12 @@ namespace Managers
 
                 await RunRoundNumberCountdown(cancellationToken);
             }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            catch (OperationCanceledException) when (countdown.IsCancellationRequested && !lifetime.IsCancellationRequested)
+            {
+                DebugEndSelection();
+            }
+#endif
             finally
             {
                 _canInput = false;
@@ -803,11 +679,27 @@ namespace Managers
                 HighlightRPSSelection(_selectedHand.Value);
             }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            try
+            {
+                if (!countdown.IsCancellationRequested) await PlayBattleStart(cancellationToken);
+            }
+            catch (OperationCanceledException) when (countdown.IsCancellationRequested && !lifetime.IsCancellationRequested)
+            {
+                DebugEndSelection();
+            }
+            lifetime.ThrowIfCancellationRequested();
+#else
             await PlayBattleStart(cancellationToken);
+#endif
 
             HighlightRPSSelection(_selectedHand.Value);
             PlayRPSSelectionPop(_selectedHand.Value);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            bool startNextRound = await DebugProcessRound(_selectedHand.Value, lifetime);
+#else
             bool startNextRound = await ProcessRound(_selectedHand.Value, cancellationToken);
+#endif
 
             _selectedHand = null;
             _roundInProgress = false;
@@ -1025,45 +917,28 @@ namespace Managers
         }
 
         #region ProcessRound
+        // Wait for the requested state, never the hand-to-Idle transition in front of it.
         private async UniTask<AnimatorStateInfo> WaitForAnimatorStateEntry(
-            Animator animator,
-            int previousStateHash,
-            CancellationToken cancellationToken)
+            Animator animator, string expected, CancellationToken token)
         {
-            if (!CanUseAnimator(animator))
+            if (!CanUseAnimator(animator) || string.IsNullOrEmpty(expected)) return default;
+            int hash = Animator.StringToHash(expected);
+            float timeout = Mathf.Max(0.1f, animationEnterTimeout);
+            for (float elapsed = 0f; elapsed < timeout; elapsed += Time.deltaTime)
             {
-                return default;
-            }
-
-            float elapsed = 0f;
-            float timeout = 1.5f;
-
-            while (elapsed < timeout)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
+                token.ThrowIfCancellationRequested();
                 if (!CanUseAnimator(animator)) return default;
-
-                if (!animator.IsInTransition(AnimationLayerIndex))
-                {
-                    AnimatorStateInfo stateInfo =
-                        animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
-
-                    if (stateInfo.fullPathHash != previousStateHash)
-                    {
-                        return stateInfo;
-                    }
-                }
-
-                elapsed += Time.deltaTime;
-
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken
-                );
+                var state = animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
+                if (state.shortNameHash == hash && !animator.IsInTransition(AnimationLayerIndex))
+                    return state;
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
             }
 
+            if (CanUseAnimator(animator)) animator.ResetTrigger(expected);
+            Debug.LogWarning($"[Battle] Animator did not enter {expected} within {timeout:F1}s.", animator);
             return default;
         }
+
         private async UniTask<bool> ProcessRound(HandType playerHand, CancellationToken cancellationToken)
         {
             _canInput = false;
@@ -1079,13 +954,13 @@ namespace Managers
 
                 // 카메라 캐릭터쪽으로 이동
                 SetBattleUIVisible(false);
-                await MoveCameraToResultAsync();
+                await MoveCameraToResultAsync(cancellationToken);
 
                 await ShowHandResultPreview(playerHand, opponentHand, cancellationToken);
                 HideRPSSelectUI();
                 SetBattleUIVisible(true);
                 if (_uiManager != null) _uiManager.ShowResultUI(GameResult.Draw);
-                PlaySfx(SfxId.RoundDraw);
+                PlayBattleAnimations(GameResult.Draw);
 
                 // 카메라 복귀
                 SwitchToIdleCamera();
@@ -1099,7 +974,7 @@ namespace Managers
 
             // === MainCamera를 결과 좌표로 직접 이동 ===
             SetBattleUIVisible(false);
-            await MoveCameraToResultAsync();
+            await MoveCameraToResultAsync(cancellationToken);
 
             await ShowHandResultPreview(playerHand, opponentHand, cancellationToken);
 
@@ -1108,7 +983,11 @@ namespace Managers
             // === 승패 문구를 먼저 화면 가운데에 표시 ===
             if (_uiManager != null)
             {
-                _uiManager.ShowResultUI(result);
+                // 06Lava uses the two hand sprites in place of close-up cameras.
+                if (_cameraCanvas == null)
+                    _uiManager.ShowBattleResult(playerHand, opponentHand, result);
+                else
+                    _uiManager.ShowResultUI(result);
             }
 
             // === 문구 표시 후 대기 → 그 다음 댄스 ===
@@ -1117,142 +996,13 @@ namespace Managers
             // 여기부터 승리/패배 연출. 끝날 때까지 전투 UI를 전부 감춘다.
             HideBattleUIForCinematic();
 
-            // === 배틀 애니메이션 재생 (Win/Lose 모션) ===
-            int playerStateHashBeforeBattle = GetCurrentStateHash(_playerAnimator);
-            int opponentStateHashBeforeBattle = GetCurrentStateHash(_opponentAnimator);
-            string playerWinTrigger = result == GameResult.Win
-                ? GetRandomTrigger(_playerWinTriggers, "Win")
-                : null;
-
-            // === 승리/패배 연출 준비 ===
-            if (result == GameResult.Win)
-            {
-                if (_tutorial != null)
-                {
-                    _tutorial.MarkVictoryMotion();
-                }
-
-                // 1. 티라노 + 현재 카메라 공통 상승
-                await RaiseTyrannoWithCamera(cancellationToken);
-
-            }
-            // 3. 배틀 애니메이션 재생
-            var battleAnimation = PlayBattleAnimations(result, playerWinTrigger);
-
-            // 4. 승리 애니메이션의 실제 길이를 감지하고 Spline 실행
-            if (result == GameResult.Win && _camController != null)
-            {
-                AnimatorStateInfo victoryStateInfo =
-                    await WaitForAnimatorStateEntry(
-                        _playerAnimator,
-                        playerStateHashBeforeBattle,
-                        cancellationToken
-                    );
-
-                if (victoryStateInfo.fullPathHash != 0)
-                {
-                    // 실제 재생 중인 Animation Clip 가져오기
-                    AnimatorClipInfo[] clips =
-                        _playerAnimator.GetCurrentAnimatorClipInfo(AnimationLayerIndex);
-
-                    if (clips.Length > 0)
-                    {
-                        AnimatorClipInfo clipInfo = clips[0];
-
-                        // 실제 애니메이션 재생 속도 계산
-                        float playbackSpeed =
-                            _playerAnimator.speed *
-                            victoryStateInfo.speed *
-                            victoryStateInfo.speedMultiplier;
-
-                        // 애니메이션의 남은 진행 비율
-                        float remainingProgress =
-                            Mathf.Clamp01(1f - victoryStateInfo.normalizedTime);
-
-                        // 실제 클립 길이를 기준으로 남은 시간 계산
-                        float actualRemainingDuration =
-                            clipInfo.clip.length *
-                            remainingProgress /
-                            Mathf.Max(0.01f, Mathf.Abs(playbackSpeed));
-
-                        Debug.Log(
-                            $"[Win Animation] " +
-                            $"Clip: {clipInfo.clip.name}, " +
-                            $"Clip Length: {clipInfo.clip.length:F2}s, " +
-                            $"State Length: {victoryStateInfo.length:F2}s, " +
-                            $"Playback Speed: {playbackSpeed:F2}, " +
-                            $"Normalized Time: {victoryStateInfo.normalizedTime:F2}, " +
-                            $"Remaining Duration: {actualRemainingDuration:F2}s"
-                        );
-                        _camController.RestoreCinemachine();
-
-                        // 애니메이션 종료 시점에 맞춰 Spline 실행
-                        _camController.PlayWinSplineCamera(
-                            playerWinTrigger,
-                            actualRemainingDuration,
-                            cancellationToken
-                        ).Forget();
-                    }
-                    else
-                    {
-                        Debug.LogWarning("[Win Animation] 재생 중인 Animation Clip을 찾지 못했습니다.");
-                    }
-                }
-                else
-                {
-                    Debug.LogWarning(
-                        "[Win Animation] 승리 애니메이션 State 진입을 감지하지 못했습니다."
-                    );
-                }
-            }
-
-            // 5. 비승리 결과의 기존 카메라 처리
             bool isChickenFinalDefeat = IsChickenFinalDefeat(result);
+            string playerWinTrigger = result == GameResult.Win
+                ? GetRandomTrigger(_playerWinTriggers, "Win") : null;
+            await PresentBattle(result, playerWinTrigger, isChickenFinalDefeat, false, cancellationToken);
 
-            if (battleAnimation.HasWinner &&
-                _camController != null &&
-                result != GameResult.Win)
-            {
-                _camController.RestoreCinemachine();
-
-                _camController.SwitchWinCamera(
-                    battleAnimation.PlayerWon,
-                    battleAnimation.WinnerTrigger
-                );
-            }
-
-            if (_uiManager != null)
-            {
-                _uiManager.ShowBattleResult(playerHand, opponentHand, result);
-            }
-
-            // === 히트스톱 + 카메라 쉐이크 + 히트플래시 + VFX (타격감) ===
-            // 타격음은 히트스톱과 같은 프레임에 나가야 한다. AudioSource는 timeScale의 영향을 받지 않는다.
-            PlaySfx(SfxId.Impact);
-            HitStop.Instance.Play(_hitStopDuration);
-            if (_camController != null && _camController.cameraShake != null)
-            {
-                _camController.cameraShake.PlayImpactShake(null, _shakeMultiplier);
-            }
-            PlayHitEffects(result);
-
-            // === QWE 아이콘 승패 반응 ===
-            HighlightRPSResult(result);
-
-            // === 2선승제: 반피 헤롱헤롱 체크 ===
-            CheckHalfHealthStagger(result);
-
-            // === 댄스 애니메이션이 끝날 때까지 대기한 후 HP 감소 ===
             if (isChickenFinalDefeat)
             {
-                // 티라노의 승리 춤이 완전히 끝난 다음 전장 전체 샷으로 빠진다.
-                await WaitForBattleAnimationsToFinish(
-                    playerStateHashBeforeBattle,
-                    opponentStateHashBeforeBattle,
-                    cancellationToken);
-
-                StopResultSfx();
-
                 // 닭이 돌아갈 기본 위치 저장
                 if (_tutorial != null) _tutorial.MarkChickenDefeat();
                 Transform chicken = _opponentAnimator.transform;
@@ -1275,18 +1025,9 @@ namespace Managers
                     _opponentAnimator.speed = 0f;
                 }
             }
-            else
-            {
-                await WaitForBattleAnimationsToFinish(
-                    playerStateHashBeforeBattle,
-                    opponentStateHashBeforeBattle,
-                    cancellationToken);
-                StopResultSfx();
-            }
 
             if (_tutorial != null && isChickenFinalDefeat)
             {
-                UpdateHealthBars();
                 BattleHistoryManager.Instance?.CompleteMatch(GameResult.Win);
                 await UniTask.Delay(700, cancellationToken: cancellationToken);
                 await ShowMatchResult(cancellationToken);
@@ -1297,11 +1038,6 @@ namespace Managers
             // 연출 끝 → 상시 HUD(체력바 / QWE) 복구.
             // 카운트다운 UI는 다음 라운드에서 다시 켜지므로 여기서 되살리지 않는다.
             SetBattleUIVisible(true);
-
-            UpdateHealthBars();
-
-            // === 카메라 복귀: Cinemachine 다시 활성화 ===
-            SwitchToIdleCamera();
             await UniTask.Delay(500, cancellationToken: cancellationToken);
 
             // HP 감소 애니메이션 추가 대기
@@ -1751,131 +1487,57 @@ namespace Managers
             chicken.localRotation = fallenRotation;
         }
 
-        private async UniTask RaiseTyrannoWithCamera(
-            CancellationToken cancellationToken)
+        // The backlit lava arena needs a little fill against the dark cliff.
+        // Keep the light local to the victory shot and leave the shared material alone.
+        private static Light CreateVictoryFill(Camera camera)
         {
-            if (_playerAnimator == null)
-            {
-                return;
-            }
-
-            PlaySfx(SfxId.TyrannoRise);
-
-            Transform tyranno = _playerAnimator.transform;
-
-            Vector3 tyrannoStartPosition = tyranno.position;
-
-            Vector3 tyrannoTargetPosition = tyrannoStartPosition;
-            tyrannoTargetPosition.y = _tyrannoWinDanceY;
-
-            Camera mainCamera = Camera.main;
-
-            Vector3 cameraStartPosition = Vector3.zero;
-            Vector3 cameraTargetPosition = Vector3.zero;
-
-            Unity.Cinemachine.CinemachineBrain brain = null;
-
-            if (mainCamera != null)
-            {
-                // 시작 위치 이동
-                cameraStartPosition = _tyrannoWinCameraStartPosition;
-
-                // 티라노가 상승하는 높이만큼 카메라도 상승.
-                // 도착 위치에서 추가 보정값을 적용한다.
-                float riseHeight =
-                    tyrannoTargetPosition.y - tyrannoStartPosition.y;
-
-                cameraTargetPosition =
-                    cameraStartPosition
-                    + Vector3.up * riseHeight
-                    + _tyrannoWinCameraEndOffset;
-
-                // 상승 구간에서는 Main Camera를 직접 제어
-                brain = mainCamera.GetComponent<
-                    Unity.Cinemachine.CinemachineBrain>();
-
-                if (brain != null)
-                {
-                    brain.enabled = false;
-                }
-
-                mainCamera.transform.position = cameraStartPosition;
-            }
-
-            float elapsed = 0f;
-
-            while (elapsed < _tyrannoWinRiseDuration)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                elapsed += Time.deltaTime;
-
-                float normalizedTime =
-                    Mathf.Clamp01(elapsed / _tyrannoWinRiseDuration);
-
-                float easedTime =
-                    Mathf.SmoothStep(0f, 1f, normalizedTime);
-
-                // 티라노 상승
-                tyranno.position = Vector3.Lerp(
-                    tyrannoStartPosition,
-                    tyrannoTargetPosition,
-                    easedTime);
-
-                if (mainCamera != null)
-                {
-                    // 카메라 이동
-                    mainCamera.transform.position = Vector3.Lerp(
-                        cameraStartPosition,
-                        cameraTargetPosition,
-                        easedTime);
-
-                    // 티라노를 바라보도록 회전
-                    Vector3 lookTarget =
-                        tyranno.position
-                        + Vector3.up * _tyrannoWinCameraLookOffsetY;
-
-                    Vector3 lookDirection =
-                        lookTarget - mainCamera.transform.position;
-
-                    if (lookDirection.sqrMagnitude > 0.0001f)
-                    {
-                        mainCamera.transform.rotation =
-                            Quaternion.LookRotation(
-                                lookDirection,
-                                Vector3.up);
-                    }
-                }
-
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken);
-            }
-
-            // 마지막 프레임 위치 보정
-            tyranno.position = tyrannoTargetPosition;
-
-            if (mainCamera != null)
-            {
-                mainCamera.transform.position = cameraTargetPosition;
-
-                Vector3 lookTarget =
-                    tyranno.position
-                    + Vector3.up * _tyrannoWinCameraLookOffsetY;
-
-                Vector3 lookDirection =
-                    lookTarget - mainCamera.transform.position;
-
-                if (lookDirection.sqrMagnitude > 0.0001f)
-                {
-                    mainCamera.transform.rotation =
-                        Quaternion.LookRotation(
-                            lookDirection,
-                            Vector3.up);
-                }
-            }
+            var fill = new GameObject("Lava Victory Fill").AddComponent<Light>();
+            fill.transform.SetParent(camera.transform, false);
+            fill.transform.localPosition = new Vector3(1.2f, 1.65f, 0.35f);
+            fill.transform.localRotation = Quaternion.Euler(10f, -7f, 0f);
+            fill.type = LightType.Spot;
+            fill.shadows = LightShadows.None;
+            fill.color = new Color(0.72f, 0.96f, 1f);
+            fill.range = 15f;
+            fill.spotAngle = 72f;
+            fill.innerSpotAngle = 48f;
+            fill.intensity = 145f;
+            return fill;
         }
 
+        private async UniTask RaiseTyrannoWithCamera(Camera camera, CancellationToken token)
+        {
+            if (_playerAnimator == null) return;
+            PlaySfx(SfxId.TyrannoRise);
+            Transform actor = _playerAnimator.transform;
+            Vector3 origin = actor.position;
+            Vector3 rise = Vector3.up * (_tyrannoWinDanceY - origin.y);
+            // A zero Inspector position means the live shot, not the world origin.
+            bool fromLive = _tyrannoWinCameraStartPosition == Vector3.zero;
+            Vector3 start = fromLive && camera != null
+                ? camera.transform.position : _tyrannoWinCameraStartPosition;
+            Quaternion rotation = camera != null ? camera.transform.rotation : Quaternion.identity;
+            float duration = Mathf.Max(0.01f, _tyrannoWinRiseDuration);
+            float elapsed = 0f;
+            do
+            {
+                token.ThrowIfCancellationRequested();
+                elapsed += Time.deltaTime;
+                float t = Mathf.SmoothStep(0f, 1f, elapsed / duration);
+                actor.position = origin + rise * t;
+                if (camera != null)
+                {
+                    Vector3 position = start + (rise + _tyrannoWinCameraEndOffset) * t;
+                    Vector3 look = actor.position + Vector3.up * _tyrannoWinCameraLookOffsetY - position;
+                    Quaternion target = look.sqrMagnitude < 0.0001f
+                        ? rotation : Quaternion.LookRotation(look, Vector3.up);
+                    camera.transform.SetPositionAndRotation(position,
+                        fromLive ? Quaternion.Slerp(rotation, target, t) : target);
+                }
+                if (elapsed >= duration) break;
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
+            } while (true);
+        }
 
         private async UniTask MoveCameraToChickenFront(
             CancellationToken cancellationToken)
@@ -2092,103 +1754,148 @@ namespace Managers
             return animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex).fullPathHash;
         }
 
-        private async UniTask WaitForBattleAnimationsToFinish(
-            int playerStateHashBeforeBattle,
-            int opponentStateHashBeforeBattle,
-            CancellationToken cancellationToken)
+        private async UniTask PresentBattle(GameResult result, string playerTrigger,
+            bool chickenFinal, bool preview, CancellationToken token)
         {
-            await UniTask.WhenAll(
-                WaitForAnimatorStateCycle(_playerAnimator, playerStateHashBeforeBattle, cancellationToken),
-                WaitForAnimatorStateCycle(_opponentAnimator, opponentStateHashBeforeBattle, cancellationToken)
-            );
-        }
-
-        private async UniTask WaitForAnimatorStateCycle(
-        Animator animator,
-        int previousStateHash,
-        CancellationToken cancellationToken)
+            bool won = result == GameResult.Win;
+            Camera main = won ? Camera.main : null;
+            var brain = main != null ? main.GetComponent<CinemachineBrain>() : null;
+            bool brainWasEnabled = brain != null && brain.enabled;
+            var savedPosition = main != null ? main.transform.position : Vector3.zero;
+            var savedRotation = main != null ? main.transform.rotation : Quaternion.identity;
+            bool keepChickenShot = false;
+            Light fill = null;
+            using var lifetime = CancellationTokenSource.CreateLinkedTokenSource(token);
+            try
             {
-                if (!CanUseAnimator(animator))
+                if (won)
                 {
-                    return;
+                    if (_tutorial != null && !preview) _tutorial.MarkVictoryMotion();
+                    if (brain != null) brain.enabled = false;
+                    if (main != null && _currentStage == TournamentStage.SemiFinals)
+                        fill = CreateVictoryFill(main);
+                    await RaiseTyrannoWithCamera(main, token);
                 }
 
-                float elapsed = 0f;
-                int enteredStateHash = 0;
+                BattleAnimationSelection battle = PlayBattleAnimations(result, playerTrigger);
+                string playerState = won ? playerTrigger : _playerLoseTrigger;
+                string enemyState = won ? _opponentLoseTrigger : battle.WinnerTrigger;
 
-                // 1. 새로운 애니메이션 State 진입 대기
-                while (elapsed < animationEnterTimeout)
+                if (!won && _camController != null)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (!CanUseAnimator(animator)) return;
+                    _camController.SwitchWinCamera(false, enemyState);
+                    _camController.RestoreCinemachine();
+                }
 
-                    if (!animator.IsInTransition(AnimationLayerIndex))
+                if (!preview)
+                {
+                    // Score and visible damage belong to the impact frame, before the dance.
+                    SetHealthUIVisible(true);
+                    UpdateHealthBars();
+                    PlaySfx(SfxId.Impact);
+                    HitStop.Instance.Play(_hitStopDuration);
+                    if (_camController != null && _camController.cameraShake != null)
+                        _camController.cameraShake.PlayImpactShake(null, _shakeMultiplier);
+                    PlayHitEffects(result);
+                    HighlightRPSResult(result);
+                    CheckHalfHealthStagger(result);
+                }
+
+                // One lifetime for both actors. The winning actor samples the camera
+                // directly, so a scene exit or an early transition cannot leave a dolly running.
+                await UniTask.WhenAll(
+                    FollowBattleState(_playerAnimator, playerState, won, lifetime.Token),
+                    FollowBattleState(_opponentAnimator, enemyState, false, lifetime.Token),
+                    preview ? UniTask.CompletedTask : HideHealthAfterImpact(lifetime.Token));
+                keepChickenShot = chickenFinal && _camController != null;
+            }
+            finally
+            {
+                if (fill != null)
+                {
+                    fill.enabled = false;
+                    Destroy(fill.gameObject);
+                }
+                lifetime.Cancel();
+                StopResultSfx();
+                if (!keepChickenShot)
+                {
+                    if (won && _hasTyrannoOriginalPosition && _playerAnimator != null)
+                        _playerAnimator.transform.position = _tyrannoOriginalPosition;
+                    if (_camController != null)
                     {
-                        AnimatorStateInfo stateInfo =
-                            animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
-
-                        if (stateInfo.fullPathHash != previousStateHash)
-                        {
-                            enteredStateHash = stateInfo.fullPathHash;
-                            break;
-                        }
+                        SwitchToIdleCamera();
                     }
-
-                    elapsed += Time.deltaTime;
-
-                    await UniTask.Yield(
-                        PlayerLoopTiming.Update,
-                        cancellationToken);
-                }
-
-                // 새로운 State에 진입하지 못했다면 종료
-                if (enteredStateHash == 0)
-                {
-                    return;
-                }
-
-                // 2. 실제 애니메이션 재생 종료 대기
-                elapsed = 0f;
-
-                while (elapsed < animationMaxWaitTime)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    if (!CanUseAnimator(animator)) return;
-
-                    bool isInTransition =
-                        animator.IsInTransition(AnimationLayerIndex);
-
-                    AnimatorStateInfo stateInfo =
-                        animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
-
-                    // 다른 State로 전환됐다면 종료
-                    if (stateInfo.fullPathHash != enteredStateHash)
+                    else if (main != null)
                     {
-                        return;
+                        // 06Lava has a plain Camera on a rig and no Cinemachine manager.
+                        main.transform.SetPositionAndRotation(savedPosition, savedRotation);
+                        if (brain != null) brain.enabled = brainWasEnabled;
                     }
-
-                    // 애니메이션 재생 완료
-                    if (!isInTransition && stateInfo.normalizedTime >= 1f)
-                    {
-                        break;
-                    }
-
-                    elapsed += Time.deltaTime;
-
-                    await UniTask.Yield(
-                        PlayerLoopTiming.Update,
-                        cancellationToken);
-                }
-
-                // 3. 애니메이션 종료 후 추가 감상 시간
-                if (elapsed < animationMaxWaitTime &&
-                    winAnimationExtraTime > 0f)
-                {
-                    await UniTask.Delay(
-                        TimeSpan.FromSeconds(winAnimationExtraTime),
-                        cancellationToken: cancellationToken);
                 }
             }
+        }
+
+        private async UniTask HideHealthAfterImpact(CancellationToken token)
+        {
+            // Give the 0.5 s delay and the damage trail time to finish before clearing the HUD.
+            await UniTask.Delay(1150, cancellationToken: token);
+            SetHealthUIVisible(false);
+        }
+
+        private async UniTask FollowBattleState(Animator animator, string trigger,
+            bool followCamera, CancellationToken token)
+        {
+            var entered = await WaitForAnimatorStateEntry(animator, trigger, token);
+            if (entered.fullPathHash == 0 || !CanUseAnimator(animator)) return;
+
+            // Last keyed full-body poses, measured on the imported clips. Win2 has
+            // only tail keys in its second half. Keep the source assets intact.
+            float end = followCamera ? trigger switch
+            {
+                "Win" => 0.916f,
+                "Win2" => 0.5f,
+                "Win3" => 0.875f,
+                _ => 1f
+            } : 1f;
+            Vector3 focus = animator.transform.position + Vector3.up * _tyrannoWinCameraLookOffsetY;
+            var shot = !followCamera ? default : _camController != null
+                ? _camController.BeginWinShot(trigger, focus)
+                : CameraManager.VictoryShot.FromLiveCamera(Camera.main, trigger, focus);
+            float limit = Mathf.Max(0.1f, animationMaxWaitTime);
+            for (float elapsed = 0f; elapsed < limit; elapsed += Time.deltaTime)
+            {
+                token.ThrowIfCancellationRequested();
+                if (!CanUseAnimator(animator)) return;
+                var state = animator.GetCurrentAnimatorStateInfo(AnimationLayerIndex);
+                if (state.fullPathHash != entered.fullPathHash)
+                {
+                    shot.Sample(1f);
+                    return;
+                }
+
+                bool leaving = animator.IsInTransition(AnimationLayerIndex);
+                float progress = Mathf.InverseLerp(entered.normalizedTime, end, state.normalizedTime);
+                shot.Sample(leaving ? 1f : progress);
+                if (end < 1f && state.normalizedTime >= end && !leaving)
+                {
+                    shot.Sample(1f);
+                    animator.CrossFadeInFixedTime("Idle", _idleBlendDuration, AnimationLayerIndex);
+                    await UniTask.Delay(TimeSpan.FromSeconds(_idleBlendDuration), cancellationToken: token);
+                    return;
+                }
+                if (!leaving && state.normalizedTime >= 1f)
+                {
+                    if (winAnimationExtraTime > 0f)
+                        await UniTask.Delay(TimeSpan.FromSeconds(winAnimationExtraTime), cancellationToken: token);
+                    return;
+                }
+                await UniTask.Yield(PlayerLoopTiming.Update, token);
+            }
+            Debug.LogWarning($"[Battle] Timeout in {trigger}. Returning to idle.", animator);
+            if (CanUseAnimator(animator) && animator.HasState(AnimationLayerIndex, Animator.StringToHash("Idle")))
+                animator.CrossFadeInFixedTime("Idle", _idleBlendDuration, AnimationLayerIndex);
+        }
 
         #endregion
 
